@@ -27,7 +27,7 @@
 
         <!-- Form -->
         <div class="col-12 col-lg-7">
-            <form class="review-form" action="{{formAction}}" method="POST" enctype="multipart/form-data">
+            <form class="review-form" action="{{formAction}}" method="POST" enctype="multipart/form-data" novalidate>
                 <div class="mb-3">
                     <label for="productTitle" class="form-label">Nombre del producto</label>
                     <input
@@ -39,9 +39,11 @@
                         placeholder="Ej. Carta Charizard"
                         required
                         maxlength="100"
-                        pattern="[A-ZÁÉÍÓÚÑ].*"
+                        pattern="\s*[A-ZÁÉÍÓÚÑ].*"
                         title="El nombre debe empezar por mayúscula"
+                        aria-describedby="productTitleFeedback"
                     />
+                    <div class="invalid-feedback" id="productTitleFeedback"></div>
                 </div>
 
                 <div class="mb-3">
@@ -55,17 +57,20 @@
                         required
                         minlength="20"
                         maxlength="500"
+                        aria-describedby="productTextFeedback"
                     >{{product.text}}</textarea>
+                    <div class="invalid-feedback" id="productTextFeedback"></div>
                 </div>
 
                 <div class="mb-3">
                     <label for="productCategory" class="form-label">Categoría</label>
-                    <select class="form-select" id="productCategory" name="category" required>
+                    <select class="form-select" id="productCategory" name="category" required aria-describedby="productCategoryFeedback"                    >
                         <option value="" disabled {{^isEdit}}selected{{/isEdit}}>Selecciona una categoría</option>
                         {{#categoryOptions}}
                         <option value="{{name}}" {{#selected}}selected{{/selected}}>{{name}}</option>
                         {{/categoryOptions}}
                     </select>
+                    <div class="invalid-feedback" id="productCategoryFeedback"></div>
                 </div>
 
                 <div class="mb-3">
@@ -81,7 +86,9 @@
                         min="0.01"
                         max="10000"
                         step="0.01"
+                        aria-describedby="productPriceFeedback"
                     />
+                    <div class="invalid-feedback" id="productPriceFeedback"></div>
                 </div>
 
                 <div class="mb-4">
@@ -95,7 +102,9 @@
                         name="image"
                         accept=".png,.jpg,.jpeg"
                         {{^isEdit}}required{{/isEdit}}
+                        aria-describedby="productImageFeedback"
                     />
+                    <div class="invalid-feedback" id="productImageFeedback"></div>
                     {{#isEdit}}
                     <div class="form-text">Si no eliges ninguna imagen, se mantiene la actual.</div>
                     {{/isEdit}}
@@ -112,4 +121,5 @@
     </div>
 </main>
 
+<script src="/product-form.js" defer></script>
 {{> footer}}
