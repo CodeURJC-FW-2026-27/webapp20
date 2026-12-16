@@ -257,7 +257,7 @@ Make **one commit per change**, not one huge commit at the end of the day.
    ```
 5. Open [http://localhost:3000](http://localhost:3000) in the browser.
 
-On every start, the application copies the sample product images from `data/` to `uploads/`. When the database is empty, it also loads the sample products and reviews from `data/data.json`.
+On every start, the application copies the sample product images from `data/` to `uploads/` and adds any missing sample products and reviews from `data/data.json`. Existing products are preserved, so deleted demo products are restored on the next start without overwriting products that are still in the database.
 
 ### Files Description
 
@@ -266,7 +266,7 @@ On every start, the application copies the sample product images from `data/` to
 | `src/app.js` | Creates the Express server, configures Mustache templates and partials, serves static files and the `uploads` folder, and starts the server on port 3000. |
 | `src/router.js` | Defines all the routes: main page with search, categories and pagination, product detail, create, edit and delete products and reviews. Validates the data received and renders confirmation or error pages. |
 | `src/products.js` | Connects to MongoDB and contains all the database operations for products and their reviews. |
-| `src/load_data.js` | Copies sample images from `data/` to `uploads/` and loads sample products from `data/data.json` when the database is empty. |
+| `src/load_data.js` | Copies sample images from `data/` to `uploads/` and adds any missing sample products from `data/data.json` on every start. |
 | `data/data.json` | Sample products with their reviews and image filenames. |
 | `data/*.webp` | Source images for the sample products. |
 | `views/index.html` | Main page: product grid, search results, category filter and pagination. |
