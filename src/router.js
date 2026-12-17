@@ -131,32 +131,35 @@ async function validateProduct(product, currentId) {
     const errors = [];
 
     if (!product.title) {
-        errors.push('El nombre es obligatorio.');
+        errors.push({ field: 'title', message: 'El nombre es obligatorio.' });
     } else {
         if (!/^[A-ZÁÉÍÓÚÑ]/.test(product.title)) {
-            errors.push('El nombre debe empezar por mayúscula.');
+            errors.push({ field: 'title', message: 'El nombre debe empezar por mayúscula.' });
         }
         if (product.title.length > 100) {
-            errors.push('El nombre no puede superar los 100 caracteres.');
+            errors.push({ field: 'title', message: 'El nombre no puede superar los 100 caracteres.' });
         }
 
         const sameTitle = await products.findProductByTitle(product.title);
         if (sameTitle && sameTitle._id.toString() !== currentId) {
-            errors.push('Ya existe un producto con ese nombre.');
+            errors.push({ field: 'title', message: 'Ya existe un producto con ese nombre.' });
         }
     }
 
     if (product.text.length < 20 || product.text.length > 500) {
-        errors.push('La descripción debe tener entre 20 y 500 caracteres.');
+        errors.push({ field: 'text', message: 'La descripción debe tener entre 20 y 500 caracteres.' });
     }
 
     if (!categories.includes(product.category)) {
-        errors.push('Selecciona una categoría válida.');
+        errors.push({ field: 'category', message: 'Selecciona una categoría válida.' });
     }
 
     const price = Number(product.price);
     if (!/^\d+(?:\.\d{1,2})?$/.test(product.price) || price <= 0 || price > 10000) {
-        errors.push('Introduce un precio entre 0,01 y 10.000 € con un máximo de dos decimales.');
+        errors.push({
+            field: 'price',
+            message: 'Introduce un precio entre 0,01 y 10.000 € con un máximo de dos decimales.'
+        });
     }
 
     return errors;
@@ -218,16 +221,23 @@ async function saveProduct(req, res, existing) {
 
     if (req.file) {
         if (!(await isAllowedProductImage(req.file))) {
-            errors.push('La imagen debe ser un archivo PNG o JPEG válido.');
+            errors.push({ field: 'image', message: 'La imagen debe ser un archivo PNG o JPEG válido.' });
         }
     } else if (!existing) {
-        errors.push('Selecciona una imagen para el producto.');
+        errors.push({ field: 'image', message: 'Selecciona una imagen para el producto.' });
     }
 
     if (errors.length > 0) {
         await removeUpload(uploadedImage);
+        if (res.locals.jsonResponse) {
+            return res.status(400).json({
+                errors: errors.map((error) => error.message),
+                fieldErrors: errors
+            });
+        }
+
         return renderError(res, 400, {
-            message: errors.join(' '),
+            message: errors.map((error) => error.message).join(' '),
             backUrl: existing ? `/products/${id}/edit` : '/products/new',
             backText: existing ? 'Volver a editar el producto' : 'Volver a añadir producto'
         });
@@ -254,13 +264,17 @@ async function saveProduct(req, res, existing) {
     }
 
     const result = await products.addProduct({ ...product, reviews: [] });
-
-    return renderConfirmation(res, {
+    const productUrl = `/products/${result.insertedId}`;
+    const success = {
         title: 'Producto creado',
         message: 'El producto se ha añadido correctamente.',
-        backUrl: `/products/${result.insertedId}`,
-        backText: 'Ver producto'
-    });
+        backUrl: productUrl,
+        backText: 'Ver producto',
+        redirectUrl: productUrl
+    };
+
+    if (res.locals.jsonResponse) return res.json(success);
+    return renderConfirmation(res, success);
 }
 
 // ---------- Main page ----------
@@ -312,6 +326,10 @@ router.get('/products/new', (req, res) => {
 
 router.post(
     '/products/new',
+    (req, res, next) => {
+        res.locals.jsonResponse = req.get('Accept')?.includes('application/json') ?? false;
+        next();
+    },
     upload.single('image'),
     asyncRoute(async (req, res) => {
         await saveProduct(req, res, null);
@@ -482,5 +500,11 @@ router.post(
 
 router.use((error, req, res, next) => {
     console.error(error);
+    if (res.locals.jsonResponse) {
+        return res.status(500).json({
+            errors: ['Ha ocurrido un error inesperado. Inténtalo de nuevo.']
+        });
+    }
+
     renderError(res, 500, { message: 'Ha ocurrido un error inesperado. Inténtalo de nuevo.' });
 });

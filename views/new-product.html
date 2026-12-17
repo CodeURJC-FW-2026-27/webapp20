@@ -17,10 +17,14 @@
         <div class="col-12 col-lg-5">
             <div class="image-panel">
                 {{#isEdit}}
-                <img src="{{product.image}}" alt="{{product.title}}" />
+                <img id="productImagePreview" src="{{product.image}}" alt="{{product.title}}" />
                 {{/isEdit}}
                 {{^isEdit}}
-                <img src="/images/newproduct_icon.png_bg_removed.png.png" alt="Icono de nuevo producto" />
+                <img
+                    id="productImagePreview"
+                    src="/images/newproduct_icon.png_bg_removed.png.png"
+                    alt="Icono de nuevo producto"
+                />
                 {{/isEdit}}
             </div>
         </div>
@@ -33,8 +37,11 @@
                 method="POST"
                 enctype="multipart/form-data"
                 data-product-id="{{#isEdit}}{{product._id}}{{/isEdit}}"
+                data-form-mode="{{#isEdit}}edit{{/isEdit}}{{^isEdit}}create{{/isEdit}}"
                 novalidate
             >
+                <div id="productFormStatus" class="alert d-none" role="status" aria-live="polite"></div>
+
                 <div class="mb-3">
                     <label for="productTitle" class="form-label">Nombre del producto</label>
                     <input
@@ -113,6 +120,16 @@
                         aria-describedby="productImageFeedback"
                     />
                     <div class="invalid-feedback" id="productImageFeedback"></div>
+                    {{^isEdit}}
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary btn-sm mt-2"
+                        id="clearProductImage"
+                        disabled
+                    >
+                        Quitar imagen seleccionada
+                    </button>
+                    {{/isEdit}}
                     {{#isEdit}}
                     <div class="form-text">Si no eliges ninguna imagen, se mantiene la actual.</div>
                     {{/isEdit}}
@@ -121,13 +138,47 @@
                 <div class="d-flex justify-content-end gap-2">
                     <a href="{{cancelUrl}}" class="btn btn-site-secondary">Cancelar</a>
                     <button type="submit" class="btn btn-site-primary">
-                        {{#isEdit}}Guardar cambios{{/isEdit}}{{^isEdit}}Guardar producto{{/isEdit}}
+                        {{^isEdit}}
+                        <span class="spinner-border spinner-border-sm me-2 d-none" id="productSubmitSpinner" role="status" aria-hidden="true"></span>
+                        {{/isEdit}}
+                        <span id="productSubmitLabel">{{#isEdit}}Guardar cambios{{/isEdit}}{{^isEdit}}Guardar producto{{/isEdit}}</span>
                     </button>
                 </div>
             </form>
         </div>
     </div>
 </main>
+
+{{^isEdit}}
+<div
+    class="modal fade"
+    id="productErrorModal"
+    tabindex="-1"
+    aria-labelledby="productErrorModalTitle"
+    aria-hidden="true"
+>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="productErrorModalTitle">No se pudo guardar el producto</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body" id="productErrorModalBody"></div>
+            <div class="modal-footer">
+                <a class="btn btn-site-primary d-none" id="productSuccessLink">Ver producto ahora</a>
+                <button
+                    type="button"
+                    class="btn btn-site-primary"
+                    id="productModalAction"
+                    data-bs-dismiss="modal"
+                >
+                    Corregir datos
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{{/isEdit}}
 
 <script src="/product-form.js" defer></script>
 {{> footer}}
