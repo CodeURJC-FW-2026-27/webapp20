@@ -289,6 +289,23 @@ router.get(
 
 // ---------- Products (main entity) ----------
 
+router.get(
+    '/api/products/title-availability',
+    asyncRoute(async (req, res) => {
+        const title = trimmedField(req.query.title);
+        const excludeId = ObjectId.isValid(req.query.excludeId) ? req.query.excludeId : '';
+
+        if (!title || title.length > 100) {
+            return res.status(400).json({ error: 'Introduce un nombre válido.' });
+        }
+
+        const sameTitle = await products.findProductByTitle(title);
+        const available = !sameTitle || sameTitle._id.toString() === excludeId;
+
+        res.json({ available });
+    })
+);
+
 router.get('/products/new', (req, res) => {
     renderProductForm(res);
 });

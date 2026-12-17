@@ -27,7 +27,14 @@
 
         <!-- Form -->
         <div class="col-12 col-lg-7">
-            <form class="review-form" action="{{formAction}}" method="POST" enctype="multipart/form-data" novalidate>
+            <form
+                class="review-form"
+                action="{{formAction}}"
+                method="POST"
+                enctype="multipart/form-data"
+                data-product-id="{{#isEdit}}{{product._id}}{{/isEdit}}"
+                novalidate
+            >
                 <div class="mb-3">
                     <label for="productTitle" class="form-label">Nombre del producto</label>
                     <input
@@ -44,6 +51,7 @@
                         aria-describedby="productTitleFeedback"
                     />
                     <div class="invalid-feedback" id="productTitleFeedback"></div>
+                    <div class="form-text" id="productTitleStatus" aria-live="polite"></div>
                 </div>
 
                 <div class="mb-3">
