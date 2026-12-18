@@ -205,5 +205,125 @@
         "date": "2026-10-20"
       }
     ]
+  },
+  {
+    "title": "Reloj analógico Pikachu",
+    "text": "Reloj analógico Pikachu 20cm. Suave y de gran calidad. Ideal para coleccionistas y fans de la región de Kanto.",
+    "price": 22.99,
+    "image": "Reloj_Analogico_Pikachu.png",
+    "category": "Accesorios",
+    "reviews": [
+      {
+        "title": "Buen reloj",
+        "author": "Emilio",
+        "text": " Buen reloj, funciona perfectamente y tiene un diseño muy bonito.",
+        "rating": 4,
+        "date": "2026-10-20"
+      },
+      {
+        "title": "Perfecto para regalar",
+        "author": "James",
+        "text": "Lo compré como regalo y fue un éxito.",
+        "rating": 5,
+        "date": "2026-10-21"
+      }
+    ]
+  },
+  {
+    "title": "Sobre de cartas Pokemon Megaevolución Dominio Delta Expansion",
+    "text": "Sobre de cartas Pokemon Megaevolución Dominio Delta Expansion. Contiene una variedad de cartas raras y exclusivas.",
+    "price": 5.99,
+    "image": "Sobre_Cartas_Pokemon.png",
+    "category": "Cartas",
+    "reviews": [
+      {
+        "title": "Excelente sobre",
+        "author": "Amalia",
+        "text": "Excelente sobre, me encantó el contenido.",
+        "rating": 5,
+        "date": "2026-10-19"
+      }
+    ]
+  },
+  {
+    "title": "Pack 6 sobres de cartas Pokemon Expansion Megaevolucion Dominio Delta",
+    "text": "Pack de 6 sobres de cartas Pokemon Expansion Megaevolucion Dominio Delta. Contiene una variedad de cartas raras y exclusivas.",
+    "price": 34.99,
+    "image": "Pack_Cartas_Pokemon.png",
+    "category": "Cartas",
+    "reviews": [
+      {
+        "title": "Satisfecho con la compra",
+        "author": "Max",
+        "text": "Buena calidad por el precio.",
+        "rating": 5,
+        "date": "2026-10-19"
+      }
+    ]
+  },
+  {
+    "title": "Peluche Bulbasaur",
+    "text": "Peluche Bulbasaur Navidad Pokemon 20cm. Suave y de gran calidad. Ideal para coleccionistas y fans de la región de Kanto.",
+    "price": 19.99,
+    "image": "Peluche_Bulbasaur.webp",
+    "category": "Peluches",
+    "reviews": [
+      {
+        "title": "Buena calidad",
+        "author": "Amelia",
+        "text": " Suave y de buena calidad",
+        "rating": 5,
+        "date": "2026-10-19"
+      }
+    ]
+  },
+  {
+    "title": "Peluche Charmander",
+    "text": "Peluche Charmander Navidad Pokemon 20cm. Suave y de gran calidad. Ideal para coleccionistas y fans de Pokemon.",
+    "price": 29.99,
+    "image": "Peluche_Charmander.png",
+    "category": "Peluches",
+    "reviews": [
+      {
+        "title": "Muy bonito",
+        "author": "Lucas",
+        "text": "Muy bonito y suave, perfecto para regalar.",
+        "rating": 5,
+        "date": "2026-10-23"
+      }
+    ]
+  },
+  {
+    "title": "Peluche Squirtle",
+    "text": "Peluche Squirtle Navidad Pokemon. Muy suave y buena calidad.",
+    "price": 24.99,
+    "image": "Peluche_Squirtle.png",
+    "category": "Peluches",
+    "reviews": [
+      {
+        "title": "Muy lindo",
+        "author": "Misty",
+        "text": "Muy lindo y suave, perfecto para mi colección.",
+        "rating": 4,
+        "date": "2026-10-25"
+      }
+    ]
+  },
+  {
+    "title": "Pokemon Figura Jigglypuff",
+    "text": "Figura de acción Jigglypuff Pokemon. Muy detallada y de gran calidad.",
+    "price": 39.99,
+    "image": "Figura_Jigglypuff.png",
+    "category": "Figuras",
+    "reviews": [
+      {
+        "title": "Perfecto para regalar",
+        "author": "Bailey",
+        "text": "Lo compré como regalo y fue un éxito.",
+        "rating": 5,
+        "date": "2026-10-21"
+      }
+    ]
   }
 ]
+
