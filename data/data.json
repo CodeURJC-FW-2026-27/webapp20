@@ -324,6 +324,38 @@
         "date": "2026-10-21"
       }
     ]
+  },
+  {
+    "title": "Pokemon Select Super Articulated Figure Rayquaza",
+    "text": "Figura de acción Rayquaza Pokémon. Con más detalles, más puntos de articulación y más posibilidades de jugar y exhibir que nunca, esta figura Select Rayquaza de 15 cm es el complemento perfecto para el equipo de cualquier entrenador de Pokémon",
+    "price": 26.90,
+    "image": "Figura_Rayquaza.png",
+    "category": "Figuras",
+    "reviews": [
+      {
+        "title": "Muy buena figura",
+        "author": "Alicia",
+        "text": "Muy buena figura, perfecta para mi colección.",
+        "rating": 5,
+        "date": "2026-10-22"
+      }
+    ]
+  },
+  {
+    "title": "Camiseta Pokémon",
+    "text": "Camiseta de algodón 100% para fans de Pokémon.",
+    "price": 20.24,
+    "image": "Camiseta_Pokemon.png",
+    "category": "Ropa",
+    "reviews": [
+      {
+        "title": "Buena adquisición",
+        "author": "Andrea",
+        "text": "Satisfecho con la compra, buena calidad y diseño.",
+        "rating": 3,
+        "date": "2026-10-26"
+      }
+    ]
   }
 ]
 
