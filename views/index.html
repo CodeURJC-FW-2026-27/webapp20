@@ -29,7 +29,7 @@
         {{/category}}
 
         <!-- Product grid: 1 column on mobile, 2 on tablets, 3 on desktop -->
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        <div id="products-container" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
             {{#products}}
             <div class="col">
                 <a href="/products/{{_id}}" class="card product-card h-100">
@@ -49,31 +49,17 @@
             {{/products}}
         </div>
 
-        <!-- Pagination -->
-        <nav aria-label="Paginación de productos" class="mt-5">
-            <ul class="pagination justify-content-center">
-                <li class="page-item {{^hasPrev}}disabled{{/hasPrev}}">
-                    <a class="page-link" href="/?page={{prevPage}}&search={{search}}&category={{category}}">
-                        Anterior
-                    </a>
-                </li>
-
-                {{#pages}}
-                <li class="page-item {{#isCurrent}}active{{/isCurrent}}">
-                    <a class="page-link" href="/?page={{number}}&search={{search}}&category={{category}}">
-                        {{number}}
-                    </a>
-                </li>
-                {{/pages}}
-
-                <li class="page-item {{^hasNext}}disabled{{/hasNext}}">
-                    <a class="page-link" href="/?page={{nextPage}}&search={{search}}&category={{category}}">
-                        Siguiente
-                    </a>
-                </li>
-            </ul>
-        </nav>
     </section>
 </main>
+
+<!-- Infinite scroll data -->
+<script>
+    window.pokeData = {
+        hasMore: "{{hasNext}}",
+        search: "{{search}}",
+        category: "{{category}}",
+        currentPage: 1
+    };
+</script>
 
 {{> footer}}

@@ -6,6 +6,8 @@ import { ObjectId } from 'mongodb';
 
 import * as products from './products.js';
 
+import { setTimeout} from 'node:timers/promises';
+
 const router = express.Router();
 export default router;
 
@@ -47,6 +49,7 @@ function renderProductForm(res, product = {}) {
         }))
     });
 }
+
 
 // ---------- Data helpers ----------
 
@@ -293,13 +296,34 @@ router.get(
             pages: result.pages,
             hasPrev: result.currentPage > 1,
             hasNext: result.currentPage < result.totalPages,
-            prevPage: result.currentPage - 1,
-            nextPage: result.currentPage + 1,
             search,
             category
         });
     })
 );
+
+
+// Infinite scroll: it will return a JSON with the products if there are any
+router.get(
+    '/loadmoreproducts',
+    asyncRoute(async (req, res) => {
+        const page = Math.max(1, parseInt(req.query.page) || 1);
+        const search = trimmedField(req.query.search);
+        const category = categories.includes(req.query.category)
+            ? req.query.category
+            : '';
+
+        await setTimeout(500); // Simulate a delay 
+        const result = await products.getProducts(search, category, page, 6);
+
+        res.json({
+            products: result.products,
+            hasNext: result.currentPage < result.totalPages,
+            nextPage: result.currentPage + 1
+        });
+    })
+);
+
 
 // ---------- Products (main entity) ----------
 
