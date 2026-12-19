@@ -377,3 +377,115 @@ On every start, the application copies the sample product images from `data/` to
 3. [views/index.html](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/views/index.html)
 4. [views/partials/header.html](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/views/partials/header.html)
 5. [views/partials/footer.html](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/views/partials/footer.html)
+
+
+## Práctica 3
+
+### Video
+
+
+### Running Instructions
+
+**Requirements:**
+- [Node.js](https://nodejs.org/) 24 or higher
+- [MongoDB Community Server](https://www.mongodb.com/try/download/community) TODO_VERSION, running on `localhost:27017`
+
+**Steps:**
+
+1. Clone the repository:
+   ```
+   git clone https://github.com/CodeURJC-FW-2026-27/webapp20.git
+   cd webapp20
+   ```
+2. Install the dependencies:
+   ```
+   npm install
+   ```
+3. Start MongoDB (as a service or with MongoDB Compass).
+4. Start the application:
+   ```
+   npm start
+   ```
+5. Open [http://localhost:3000](http://localhost:3000) in the browser.
+
+On every start, the application copies the sample product images from `data/` to `uploads/` and adds any missing sample products and reviews from `data/data.json`. Existing products are preserved, so deleted demo products are restored on the next start without overwriting products that are still in the database.
+
+### Files Description
+
+| File | Description |
+|------|-------------|
+| `src/app.js` | Creates the Express server, configures Mustache templates and partials, serves static files and the `uploads` folder, and starts the server on port 3000. |
+| `src/router.js` | Defines all the routes: main page with search, categories and pagination, product detail, create, edit and delete products and reviews. Validates the data received and renders confirmation or error pages. |
+| `src/products.js` | Connects to MongoDB and contains all the database operations for products and their reviews. |
+| `src/load_data.js` | Copies sample images from `data/` to `uploads/` and adds any missing sample products from `data/data.json` on every start. |
+| `data/data.json` | Sample products with their reviews and image filenames. |
+| `views/index.html` | Main page: product grid, search results, category filter and pagination. |
+| `views/detail.html` | Product detail with its reviews and the form to add a new review. |
+| `views/new-product.html` | Form to create a new product, also used to edit an existing one. |
+| `views/edit-review.html` | Form to edit a review. |
+| `views/partials/header.html` | Page head and navigation bar shared by all pages. |
+| `views/partials/footer.html` | Footer shared by all pages. |
+| `public/PokeURJC.css` | Stylesheet of the application. |
+| `public/images/` | Logo and static images of the website. |
+
+### Members' Participation
+
+#### Rim Afoud
+
+**Tasks:**
+- Implemented infinite scrolling on the main page, replacing traditional pagination.
+- Expanded the sample dataset to include 18 products.
+- Implemented AJAX validation to check whether a product name already exists.
+
+**5 most significant commits:**
+
+
+**5 files with most participation:**
+- src/router.js
+- views/index.html
+- public/main.js
+- data/data.json
+- src/products.js
+
+
+---
+
+#### Ignacio Roncero Medina
+
+**Tasks:**
+
+
+**5 most significant commits:**
+
+
+**5 files with most participation:**
+
+
+---
+
+#### Sergio Alejandro Romero
+
+**Tasks:**
+
+
+**5 most significant commits:**
+
+
+**5 files with most participation:**
+
+
+---
+
+#### Alvaro Martin Jurado
+
+
+**Tasks:**
+
+
+**5 most significant commits:**
+
+
+**5 files with most participation:**
+
+
+---
