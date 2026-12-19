@@ -378,6 +378,7 @@ On every start, the application copies the sample product images from `data/` to
 4. [views/partials/header.html](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/views/partials/header.html)
 5. [views/partials/footer.html](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/views/partials/footer.html)
 
+---
 
 ## Práctica 3
 
