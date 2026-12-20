@@ -9,7 +9,11 @@
         <!-- Product image -->
         <div class="col-12 col-lg-5">
             <div class="image-panel">
-                <img src="{{product.image}}" class="detail-image" alt="{{product.title}}" />
+                <img
+                    src="{{product.image}}"
+                    class="detail-image"
+                    alt="{{product.title}}"
+                />
             </div>
         </div>
 
@@ -38,18 +42,21 @@
 
                 <a href="/products/{{product._id}}/edit"
                     class="btn btn-site-primary">
-                    <i class="bi bi-pencil me-1"></i> Editar
+                    <i class="bi bi-pencil me-1"></i>
+                    Editar
                 </a>
 
                 <form action="/products/{{product._id}}/delete" method="POST">
                     <button type="submit" class="btn btn-site-danger">
-                        <i class="bi bi-trash me-1"></i> Borrar
+                        <i class="bi bi-trash me-1"></i>
+                        Borrar
                     </button>
                 </form>
 
             </div>
         </div>
     </section>
+
 
     <!-- Reviews -->
     <section class="row g-4">
@@ -60,9 +67,10 @@
             <h2 class="page-title mb-4">Reseñas</h2>
 
             {{#product.reviews}}
+
             <article class="review-card mb-3" id="review-{{_id}}">
 
-                <!-- Review content -->
+                <!-- Visible review content -->
                 <div class="review-content">
 
                     <h3 class="review-title">{{title}}</h3>
@@ -87,69 +95,72 @@
                         Editar
                     </button>
 
-                    <form action="/products/{{productId}}/reviews/{{_id}}/delete"
+                    <form
+                        action="/products/{{productId}}/reviews/{{_id}}/delete"
                         method="POST">
+
                         <button type="submit" class="btn btn-site-danger">
                             Borrar
                         </button>
+
                     </form>
 
                 </div>
 
                 <!-- Inline edit form -->
-                <form class="review-form edit-review-form mt-3"
+                <form
+                    class="review-form edit-review-form mt-3"
                     id="edit-form-{{_id}}"
                     data-review-id="{{_id}}"
+                    action="/products/{{productId}}/reviews/{{_id}}/edit"
+                    method="POST"
                     hidden>
 
                     <div class="mb-3">
-                        <label class="form-label" for="edit-title-{{_id}}">
+                        <label class="form-label">
                             Título de la reseña
                         </label>
-                        <input type="text"
+
+                        <input
+                            type="text"
                             class="form-control"
-                            id="edit-title-{{_id}}"
                             name="title"
                             value="{{title}}"
                             maxlength="80"
-                            required>
+                            required
+                        />
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="edit-author-{{_id}}">
-                            Autor
-                        </label>
-                        <input type="text"
+                        <label class="form-label">Autor</label>
+
+                        <input
+                            type="text"
                             class="form-control"
-                            id="edit-author-{{_id}}"
                             name="author"
                             value="{{author}}"
                             maxlength="50"
-                            required>
+                            required
+                        />
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="edit-rating-{{_id}}">
-                            Puntuación
-                        </label>
-                        <select class="form-select"
-                            id="edit-rating-{{_id}}"
-                            name="rating"
-                            required>
-                            <option value="5">5</option>
-                            <option value="4">4</option>
-                            <option value="3">3</option>
-                            <option value="2">2</option>
-                            <option value="1">1</option>
+                        <label class="form-label">Puntuación</label>
+
+                        <select class="form-select" name="rating" required>
+                            {{#ratingOptions}}
+                            <option value="{{value}}" {{#selected}}selected{{/selected}}>
+                                {{value}}
+                            </option>
+                            {{/ratingOptions}}
                         </select>
                     </div>
 
-                    <div class="mb-4">
-                        <label class="form-label" for="edit-text-{{_id}}">
-                            Reseña
-                        </label>
-                        <textarea class="form-control"
-                            id="edit-text-{{_id}}"
+                    <div class="mb-3">
+                        <label class="form-label">Reseña</label>
+
+                        <textarea
+                            class="form-control"
                             name="text"
                             rows="4"
                             minlength="10"
@@ -159,7 +170,8 @@
 
                     <div class="d-flex justify-content-end gap-2">
 
-                        <button type="button"
+                        <button
+                            type="button"
                             class="btn btn-site-secondary cancel-edit-button"
                             data-review-id="{{_id}}">
                             Cancelar
@@ -174,6 +186,7 @@
                 </form>
 
             </article>
+
             {{/product.reviews}}
 
             {{^product.reviews}}
@@ -182,12 +195,14 @@
 
         </div>
 
+
         <!-- New review form -->
         <div class="col-12 col-lg-5">
 
             <h2 class="page-title mb-4">Añadir reseña</h2>
 
-            <form class="review-form"
+            <form
+                class="review-form"
                 id="newReviewForm"
                 action="/products/{{product._id}}/reviews/new"
                 method="POST">
@@ -200,44 +215,55 @@
                     <label class="form-label" for="title">
                         Título de la reseña
                     </label>
-                    <input type="text"
+
+                    <input
+                        type="text"
                         class="form-control"
                         id="title"
                         name="title"
                         value="{{review.title}}"
                         maxlength="80"
-                        required>
+                        required
+                    />
                 </div>
 
                 <div class="mb-3">
                     <label for="reviewAuthor" class="form-label">
                         Autor
                     </label>
-                    <input type="text"
+
+                    <input
+                        type="text"
                         class="form-control"
                         id="reviewAuthor"
                         name="author"
                         placeholder="Ej. Ash Ketchum"
+                        maxlength="50"
                         required
-                        maxlength="50">
+                    />
                 </div>
 
                 <div class="mb-3">
                     <label for="reviewRating" class="form-label">
                         Puntuación
                     </label>
-                    <select class="form-select"
+
+                    <select
+                        class="form-select"
                         id="reviewRating"
                         name="rating"
                         required>
+
                         <option value="" selected disabled>
                             Selecciona una puntuación
                         </option>
+
                         <option value="5">5</option>
                         <option value="4">4</option>
                         <option value="3">3</option>
                         <option value="2">2</option>
                         <option value="1">1</option>
+
                     </select>
                 </div>
 
@@ -245,14 +271,16 @@
                     <label for="reviewText" class="form-label">
                         Reseña
                     </label>
-                    <textarea class="form-control"
+
+                    <textarea
+                        class="form-control"
                         id="reviewText"
                         name="text"
                         rows="4"
                         placeholder="Escribe tu opinión sobre el producto"
-                        required
                         minlength="10"
-                        maxlength="300"></textarea>
+                        maxlength="300"
+                        required></textarea>
                 </div>
 
                 <div class="d-flex justify-content-end">
@@ -264,6 +292,7 @@
             </form>
 
         </div>
+
     </section>
 
 </main>

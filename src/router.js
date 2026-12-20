@@ -6,7 +6,6 @@ import { extname } from 'node:path';
 import { ObjectId } from 'mongodb';
 
 import * as products from './products.js';
-
 import { setTimeout } from 'node:timers/promises';
 
 const router = express.Router();
@@ -15,7 +14,9 @@ export default router;
 const upload = multer({ dest: products.UPLOADS_FOLDER });
 const categories = ['Cartas', 'Peluches', 'Figuras', 'Ropa', 'Accesorios'];
 
-// Passes errors of async routes to the error handler instead of crashing the server
+
+// ---------- Async route helper ----------
+
 function asyncRoute(handler) {
     return (req, res, next) => handler(req, res, next).catch(next);
 }
@@ -46,7 +47,6 @@ function renderNotFound(res, message = 'Producto no encontrado.') {
     renderError(res, 404, { message });
 }
 
-// The same form is used to create a new product and to edit an existing one
 function renderProductForm(res, product = {}) {
     const isEdit = Boolean(product._id);
 
@@ -119,7 +119,6 @@ async function removeUpload(imagePath) {
     }
 }
 
-// Checks the extension, the MIME type and the first bytes of the file
 async function isAllowedProductImage(file) {
     const extension = extname(file.originalname).toLowerCase();
     const handle = await fs.open(file.path, 'r');
@@ -286,11 +285,12 @@ function validateReview(review, product, currentReviewId) {
 }
 
 
-// ---------- Shared processing for creating and editing products ----------
+// ---------- Shared product processing ----------
 
 async function saveProduct(req, res, existing) {
     const id = existing?._id.toString();
     const product = readProductForm(req.body);
+
     const uploadedImage = req.file
         ? '/uploads/' + req.file.filename
         : null;
@@ -406,7 +406,8 @@ router.get(
 );
 
 
-// Infinite scroll
+// ---------- Infinite scroll ----------
+
 router.get(
     '/loadmoreproducts',
     asyncRoute(async (req, res) => {
@@ -435,7 +436,7 @@ router.get(
 );
 
 
-// ---------- Products (main entity) ----------
+// ---------- Products ----------
 
 router.get(
     '/api/products/title-availability',
@@ -478,6 +479,8 @@ router.post(
     })
 );
 
+
+// Product detail
 router.get(
     '/products/:id',
     asyncRoute(async (req, res) => {
@@ -492,7 +495,11 @@ router.get(
         product.reviews = (product.reviews ?? []).map((review) => ({
             ...review,
             productId,
-            ratingStars: starsForRating(review.rating)
+            ratingStars: starsForRating(review.rating),
+            ratingOptions: [5, 4, 3, 2, 1].map((value) => ({
+                value,
+                selected: value === ratingValue(review.rating)
+            }))
         }));
 
         res.render('detail', {
@@ -556,7 +563,7 @@ router.post(
 );
 
 
-// ---------- Reviews (secondary entity) ----------
+// ---------- Reviews ----------
 
 // Create review using AJAX or traditional form
 router.post(
@@ -581,7 +588,6 @@ router.post(
 
         const id = product._id.toString();
         const review = readReviewForm(req.body);
-
         const errors = validateReview(review, product);
 
         if (errors.length > 0) {
@@ -608,9 +614,7 @@ router.post(
         const result = await products.addReview(id, newReview);
 
         if (result.matchedCount === 0) {
-            throw new Error(
-                'The product was not found when saving the review.'
-            );
+            throw new Error('The product was not found when saving the review.');
         }
 
         if (res.locals.jsonResponse) {
@@ -633,42 +637,25 @@ router.post(
     })
 );
 
-
-// Edit review page
-router.get(
-    '/products/:id/reviews/:reviewId/edit',
-    asyncRoute(async (req, res) => {
-        const product = await findProduct(req.params.id);
-        const review = findReview(product, req.params.reviewId);
-
-        if (!review) {
-            return renderNotFound(res, 'Reseña no encontrada.');
-        }
-
-        res.render('edit-review', {
-            pageTitle: 'Editar reseña',
-            product,
-            review: {
-                ...review,
-                ratingStars: starsForRating(review.rating)
-            },
-            ratingOptions: [5, 4, 3, 2, 1].map((value) => ({
-                value,
-                selected: value === ratingValue(review.rating)
-            }))
-        });
-    })
-);
-
-
-// Edit review
+// Edit review using AJAX or traditional form
 router.post(
     '/products/:id/reviews/:reviewId/edit',
+    (req, res, next) => {
+        res.locals.jsonResponse =
+            req.get('Accept')?.includes('application/json') ?? false;
+        next();
+    },
     asyncRoute(async (req, res) => {
         const { id, reviewId } = req.params;
         const product = await findProduct(id);
 
         if (!product || !findReview(product, reviewId)) {
+            if (res.locals.jsonResponse) {
+                return res.status(404).json({
+                    errors: ['Producto o reseña no encontrados.']
+                });
+            }
+
             return renderNotFound(res, 'Reseña no encontrada.');
         }
 
@@ -676,6 +663,10 @@ router.post(
         const errors = validateReview(review, product, reviewId);
 
         if (errors.length > 0) {
+            if (res.locals.jsonResponse) {
+                return res.status(400).json({ errors });
+            }
+
             return renderError(res, 400, {
                 message: errors.join(' '),
                 backUrl: `/products/${id}/reviews/${reviewId}/edit`,
@@ -683,13 +674,34 @@ router.post(
             });
         }
 
-        await products.updateReview(id, reviewId, review);
+        const result = await products.updateReview(id, reviewId, review);
+
+        if (result.matchedCount === 0) {
+            if (res.locals.jsonResponse) {
+                return res.status(404).json({
+                    errors: ['No se ha encontrado la reseña.']
+                });
+            }
+
+            return renderNotFound(res, 'Reseña no encontrada.');
+        }
+
+        if (res.locals.jsonResponse) {
+            return res.json({
+                review: {
+                    ...review,
+                    _id: reviewId,
+                    productId: id,
+                    ratingStars: starsForRating(review.rating)
+                }
+            });
+        }
 
         return renderConfirmation(res, {
             title: 'Reseña actualizada',
             message: 'La reseña se ha actualizado correctamente.',
             backUrl: `/products/${id}`,
-            backText: 'Volver al producto'
+            backText: 'Ver producto'
         });
     })
 );

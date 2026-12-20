@@ -2,8 +2,10 @@
 const reviewForm = document.getElementById('newReviewForm');
 const reviewsList = document.getElementById('reviewsList');
 
-if (reviewForm && reviewsList) {
 
+// ---------- Create review using AJAX ----------
+
+if (reviewForm && reviewsList) {
     reviewForm.addEventListener('submit', async function (event) {
         event.preventDefault();
 
@@ -21,7 +23,7 @@ if (reviewForm && reviewsList) {
             const data = await response.json();
 
             if (!response.ok) {
-                alert(data.errors.join('\n'));
+                alert((data.errors || ['No se ha podido crear la reseña.']).join('\n'));
                 return;
             }
 
@@ -57,17 +59,76 @@ if (reviewForm && reviewsList) {
                         </form>
                     </div>
 
+                    <form class="review-form edit-review-form mt-3"
+                        id="edit-form-${review._id}"
+                        data-review-id="${review._id}"
+                        action="/products/${review.productId}/reviews/${review._id}/edit"
+                        method="POST"
+                        hidden>
+
+                        <div class="mb-3">
+                            <label class="form-label">Título de la reseña</label>
+                            <input class="form-control"
+                                name="title"
+                                value="${escapeHTML(review.title)}"
+                                maxlength="80"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Autor</label>
+                            <input class="form-control"
+                                name="author"
+                                value="${escapeHTML(review.author)}"
+                                maxlength="50"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Puntuación</label>
+                            <select class="form-select" name="rating" required>
+                                ${[5, 4, 3, 2, 1].map(value =>
+                                    `<option value="${value}" ${Number(review.rating) === value ? 'selected' : ''}>${value}</option>`
+                                ).join('')}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Reseña</label>
+                            <textarea class="form-control"
+                                name="text"
+                                rows="4"
+                                minlength="10"
+                                maxlength="300"
+                                required>${escapeHTML(review.text)}</textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button"
+                                class="btn btn-site-secondary cancel-edit-button"
+                                data-review-id="${review._id}">
+                                Cancelar
+                            </button>
+
+                            <button type="submit" class="btn btn-site-primary">
+                                Guardar cambios
+                            </button>
+                        </div>
+                    </form>
+
                 </article>
             `;
 
             const emptyMessage = reviewsList.querySelector('p');
 
-            if (emptyMessage && emptyMessage.textContent.includes('Todavía no hay reseñas')) {
+            if (
+                emptyMessage &&
+                emptyMessage.textContent.includes('Todavía no hay reseñas')
+            ) {
                 emptyMessage.remove();
             }
 
             reviewsList.insertAdjacentHTML('beforeend', reviewHTML);
-
             reviewForm.reset();
 
         } catch (error) {
@@ -75,6 +136,114 @@ if (reviewForm && reviewsList) {
         }
     });
 }
+
+
+// ---------- Show and hide inline edit forms ----------
+
+if (reviewsList) {
+    reviewsList.addEventListener('click', function (event) {
+
+        // Open edit form
+        const editButton = event.target.closest('.edit-review-button');
+
+        if (editButton) {
+            const reviewCard = editButton.closest('.review-card');
+
+            if (!reviewCard) return;
+
+            const content = reviewCard.querySelector('.review-content');
+            const actions = reviewCard.querySelector('.review-actions');
+            const form = reviewCard.querySelector('.edit-review-form');
+
+            if (content && actions && form) {
+                content.hidden = true;
+                actions.hidden = true;
+                form.hidden = false;
+            }
+
+            return;
+        }
+
+        // Cancel editing
+        const cancelButton = event.target.closest('.cancel-edit-button');
+
+        if (cancelButton) {
+            const reviewCard = cancelButton.closest('.review-card');
+
+            if (!reviewCard) return;
+
+            const content = reviewCard.querySelector('.review-content');
+            const actions = reviewCard.querySelector('.review-actions');
+            const form = reviewCard.querySelector('.edit-review-form');
+
+            if (content && actions && form) {
+                form.hidden = true;
+                content.hidden = false;
+                actions.hidden = false;
+            }
+        }
+    });
+}
+
+
+// ---------- Edit review using AJAX ----------
+
+if (reviewsList) {
+    reviewsList.addEventListener('submit', async function (event) {
+        const form = event.target.closest('.edit-review-form');
+
+        if (!form) return;
+
+        event.preventDefault();
+
+        const formData = new FormData(form);
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json'
+                },
+                body: new URLSearchParams(formData)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert((data.errors || ['No se ha podido actualizar la reseña.']).join('\n'));
+                return;
+            }
+
+            const review = data.review;
+            const reviewCard = form.closest('.review-card');
+
+            if (!reviewCard) return;
+
+            // Update visible review information
+            reviewCard.querySelector('.review-title').textContent = review.title;
+            reviewCard.querySelector('.review-author').textContent = review.author;
+            reviewCard.querySelector('.review-rating').textContent = review.ratingStars;
+            reviewCard.querySelector('.review-text').textContent = review.text;
+
+            // Update form values
+            form.elements.title.value = review.title;
+            form.elements.author.value = review.author;
+            form.elements.rating.value = review.rating;
+            form.elements.text.value = review.text;
+
+            // Close edit form
+            form.hidden = true;
+            reviewCard.querySelector('.review-content').hidden = false;
+            reviewCard.querySelector('.review-actions').hidden = false;
+
+        } catch (error) {
+            alert('No se ha podido actualizar la reseña. Inténtalo de nuevo.');
+        }
+    });
+}
+
+
+// ---------- HTML escaping ----------
 
 function escapeHTML(value) {
     return String(value)
