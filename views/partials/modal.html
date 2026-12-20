@@ -1,0 +1,42 @@
+<!-- Reusable Bootstrap modal for AJAX feedback and confirmations -->
+<div
+    class="modal fade"
+    id="appModal"
+    tabindex="-1"
+    aria-labelledby="appModalTitle"
+    aria-hidden="true"
+>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="appModalTitle">Aviso</h2>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar"
+                ></button>
+            </div>
+            <div class="modal-body" id="appModalBody"></div>
+            <div class="modal-footer">
+                <a class="btn btn-site-primary d-none" id="appModalLink">Ver producto ahora</a>
+                <button
+                    type="button"
+                    class="btn btn-site-secondary d-none"
+                    id="appModalCancel"
+                    data-bs-dismiss="modal"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-site-primary"
+                    id="appModalConfirm"
+                    data-bs-dismiss="modal"
+                >
+                    Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
