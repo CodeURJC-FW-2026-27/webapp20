@@ -446,12 +446,11 @@ On every start, the application copies the sample product images from `data/` to
 - Added a confirmation modal when deleting a product to prevent accidental deletions.
 - Added reusable loading spinner to infinite scrolling to improve user feedback while more products are being loaded.
 
-
 **5 most significant commits:**
-- Add infinite scrolling to the main page[https://github.com/CodeURJC-FW-2026-27/webapp20/commit/e5c00cfeb2a7825e983e414129eef25cdcb85db7]
-- Expand sample dataset to 18 products[https://github.com/CodeURJC-FW-2026-27/webapp20/commit/03db7c5d8700001c5d50c150bc121d61db26129b]
-- Add product deletion confirmation modal[https://github.com/CodeURJC-FW-2026-27/webapp20/commit/04360664a011d921a200c382cdf818f29ed61018]
-- Add infinite scroll spinner and reorganize JS files into js folder[https://github.com/CodeURJC-FW-2026-27/webapp20/commit/60ccc13cd853bdd4c3351956ac4540e0b70ee93d]
+- [Add infinite scrolling to the main page](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/e5c00cfeb2a7825e983e414129eef25cdcb85db7)
+- [Expand sample dataset to 18 products](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/03db7c5d8700001c5d50c150bc121d61db26129b)
+- [Add product deletion confirmation modal](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/04360664a011d921a200c382cdf818f29ed61018)
+- [Add infinite scroll spinner and reorganize JS files into js folder](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/60ccc13cd853bdd4c3351956ac4540e0b70ee93d)
 
 **5 files with most participation:**
 1. [src/router.js](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/src/router.js)
@@ -469,10 +468,10 @@ On every start, the application copies the sample product images from `data/` to
 - Also fixed a problem with initialization with the DB.
 
 **5 most significant commits:**
-- AJAX, validación y previsualización en el alta de nuevos productos (y edición)[https://github.com/CodeURJC-FW-2026-27/webapp20/commit/d498c201fa4448156e79b5a58f29435ee23a5927]
-- Comprobación de título de nuevo elemento con AJAX [https://github.com/CodeURJC-FW-2026-27/webapp20/commit/dcdeceb4aaed74e5c9f76407c7a5f2a336ae42dc]
-- Validación JS y mensajes Boostrap Nuevo elemento [https://github.com/CodeURJC-FW-2026-27/webapp20/commit/f6bfc64c7c782060b124cf5576a807acd1964bc8]
-- Productos de la demo inicializan con la web, no la BBDD [https://github.com/CodeURJC-FW-2026-27/webapp20/commit/a4d0cbaa660064d0fd1839ad1124f4f88c4ee83e]
+- [AJAX, validación y previsualización en el alta de nuevos productos (y edición)](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/d498c201fa4448156e79b5a58f29435ee23a5927)
+- [Comprobación de título de nuevo elemento con AJAX](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/dcdeceb4aaed74e5c9f76407c7a5f2a336ae42dc)
+- [Validación JS y mensajes Boostrap Nuevo elemento](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/f6bfc64c7c782060b124cf5576a807acd1964bc8)
+- [Productos de la demo inicializan con la web, no la BBDD](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/a4d0cbaa660064d0fd1839ad1124f4f88c4ee83e)
 
 **5 files with most participation:**
 1. [public/js/product-form.js](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/public/js/product-form.js)
