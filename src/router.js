@@ -637,6 +637,7 @@ router.post(
     })
 );
 
+
 // Edit review using AJAX or traditional form
 router.post(
     '/products/:id/reviews/:reviewId/edit',
@@ -707,18 +708,46 @@ router.post(
 );
 
 
-// Delete review
+// Delete review using AJAX or traditional form
 router.post(
     '/products/:id/reviews/:reviewId/delete',
+    (req, res, next) => {
+        res.locals.jsonResponse =
+            req.get('Accept')?.includes('application/json') ?? false;
+        next();
+    },
     asyncRoute(async (req, res) => {
         const { id, reviewId } = req.params;
         const product = await findProduct(id);
 
         if (!product || !findReview(product, reviewId)) {
+            if (res.locals.jsonResponse) {
+                return res.status(404).json({
+                    errors: ['Producto o reseña no encontrados.']
+                });
+            }
+
             return renderNotFound(res, 'Reseña no encontrada.');
         }
 
-        await products.deleteReview(id, reviewId);
+        const result = await products.deleteReview(id, reviewId);
+
+        if (result.modifiedCount === 0) {
+            if (res.locals.jsonResponse) {
+                return res.status(404).json({
+                    errors: ['No se ha podido encontrar la reseña.']
+                });
+            }
+
+            return renderNotFound(res, 'Reseña no encontrada.');
+        }
+
+        if (res.locals.jsonResponse) {
+            return res.json({
+                message: 'La reseña se ha eliminado correctamente.',
+                reviewId
+            });
+        }
 
         return renderConfirmation(res, {
             title: 'Reseña eliminada',

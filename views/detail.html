@@ -96,6 +96,7 @@
                     </button>
 
                     <form
+                        class="delete-review-form"
                         action="/products/{{productId}}/reviews/{{_id}}/delete"
                         method="POST">
 
@@ -190,7 +191,7 @@
             {{/product.reviews}}
 
             {{^product.reviews}}
-                <p>Todavía no hay reseñas para este producto.</p>
+                <p class="empty-reviews-message">Todavía no hay reseñas para este producto.</p>
             {{/product.reviews}}
 
         </div>

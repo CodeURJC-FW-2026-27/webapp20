@@ -51,7 +51,8 @@ if (reviewForm && reviewsList) {
                             Editar
                         </button>
 
-                        <form action="/products/${review.productId}/reviews/${review._id}/delete"
+                        <form class="delete-review-form"
+                            action="/products/${review.productId}/reviews/${review._id}/delete"
                             method="POST">
                             <button type="submit" class="btn btn-site-danger">
                                 Borrar
@@ -119,7 +120,8 @@ if (reviewForm && reviewsList) {
                 </article>
             `;
 
-            const emptyMessage = reviewsList.querySelector('p');
+            const emptyMessage = reviewsList.querySelector('.empty-reviews-message')
+                || reviewsList.querySelector('p');
 
             if (
                 emptyMessage &&
@@ -238,6 +240,60 @@ if (reviewsList) {
 
         } catch (error) {
             alert('No se ha podido actualizar la reseña. Inténtalo de nuevo.');
+        }
+    });
+}
+
+
+// ---------- Delete review using AJAX ----------
+
+if (reviewsList) {
+    reviewsList.addEventListener('submit', async function (event) {
+        const form = event.target.closest('.delete-review-form');
+
+        if (!form) return;
+
+        event.preventDefault();
+
+        const reviewCard = form.closest('.review-card');
+        const deleteButton = form.querySelector('button[type="submit"]');
+
+        if (!reviewCard || !deleteButton) return;
+
+        deleteButton.disabled = true;
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert((data.errors || ['No se ha podido eliminar la reseña.']).join('\n'));
+                deleteButton.disabled = false;
+                return;
+            }
+
+            // Remove review from the page
+            reviewCard.remove();
+
+            // Show message if there are no reviews left
+            if (!reviewsList.querySelector('.review-card')) {
+                const emptyMessage = document.createElement('p');
+
+                emptyMessage.className = 'empty-reviews-message';
+                emptyMessage.textContent = 'Todavía no hay reseñas para este producto.';
+
+                reviewsList.appendChild(emptyMessage);
+            }
+
+        } catch (error) {
+            alert('No se ha podido eliminar la reseña. Inténtalo de nuevo.');
+            deleteButton.disabled = false;
         }
     });
 }
