@@ -1,3 +1,4 @@
+
 import express from 'express';
 import multer from 'multer';
 import fs from 'node:fs/promises';
@@ -6,7 +7,7 @@ import { ObjectId } from 'mongodb';
 
 import * as products from './products.js';
 
-import { setTimeout} from 'node:timers/promises';
+import { setTimeout } from 'node:timers/promises';
 
 const router = express.Router();
 export default router;
@@ -19,14 +20,26 @@ function asyncRoute(handler) {
     return (req, res, next) => handler(req, res, next).catch(next);
 }
 
+
 // ---------- Rendering helpers ----------
 
 function renderConfirmation(res, { title, message, backUrl, backText }) {
-    res.render('confirmation', { pageTitle: title, title, message, backUrl, backText });
+    res.render('confirmation', {
+        pageTitle: title,
+        title,
+        message,
+        backUrl,
+        backText
+    });
 }
 
 function renderError(res, status, { message, backUrl, backText }) {
-    res.status(status).render('error', { pageTitle: 'Error', message, backUrl, backText });
+    res.status(status).render('error', {
+        pageTitle: 'Error',
+        message,
+        backUrl,
+        backText
+    });
 }
 
 function renderNotFound(res, message = 'Producto no encontrado.') {
@@ -41,7 +54,9 @@ function renderProductForm(res, product = {}) {
         pageTitle: isEdit ? 'Editar producto' : 'Nuevo producto',
         isEdit,
         product,
-        formAction: isEdit ? `/products/${product._id}/edit` : '/products/new',
+        formAction: isEdit
+            ? `/products/${product._id}/edit`
+            : '/products/new',
         cancelUrl: isEdit ? `/products/${product._id}` : '/',
         categoryOptions: categories.map((name) => ({
             name,
@@ -62,21 +77,31 @@ function today() {
 }
 
 async function findProduct(id) {
-    return ObjectId.isValid(id) ? await products.getProduct(id) : null;
+    return ObjectId.isValid(id)
+        ? await products.getProduct(id)
+        : null;
 }
 
 function findReview(product, reviewId) {
-    return product?.reviews?.find((review) => review._id.toString() === reviewId) ?? null;
+    return product?.reviews?.find(
+        (review) => review._id.toString() === reviewId
+    ) ?? null;
 }
 
 function ratingValue(rating) {
     if (typeof rating === 'string') {
         const normalized = rating.replace(/\uFE0F/g, '');
-        if (/^⭐{1,5}$/.test(normalized)) return Array.from(normalized).length;
+
+        if (/^⭐{1,5}$/.test(normalized)) {
+            return Array.from(normalized).length;
+        }
     }
 
     const value = Number(rating);
-    return Number.isInteger(value) && value >= 1 && value <= 5 ? value : 0;
+
+    return Number.isInteger(value) && value >= 1 && value <= 5
+        ? value
+        : 0;
 }
 
 function starsForRating(rating) {
@@ -86,7 +111,11 @@ function starsForRating(rating) {
 async function removeUpload(imagePath) {
     if (imagePath?.startsWith('/uploads/')) {
         const filename = imagePath.replace('/uploads/', '');
-        await fs.rm(products.UPLOADS_FOLDER + '/' + filename, { force: true });
+
+        await fs.rm(
+            products.UPLOADS_FOLDER + '/' + filename,
+            { force: true }
+        );
     }
 }
 
@@ -97,13 +126,24 @@ async function isAllowedProductImage(file) {
 
     try {
         const header = Buffer.alloc(8);
-        const { bytesRead } = await handle.read(header, 0, header.length, 0);
+
+        const { bytesRead } = await handle.read(
+            header,
+            0,
+            header.length,
+            0
+        );
 
         const isPng =
             extension === '.png' &&
             file.mimetype === 'image/png' &&
             bytesRead === 8 &&
-            header.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+            header.equals(
+                Buffer.from([
+                    0x89, 0x50, 0x4e, 0x47,
+                    0x0d, 0x0a, 0x1a, 0x0a
+                ])
+            );
 
         const isJpeg =
             ['.jpg', '.jpeg'].includes(extension) &&
@@ -118,6 +158,7 @@ async function isAllowedProductImage(file) {
         await handle.close();
     }
 }
+
 
 // ---------- Validation ----------
 
@@ -134,31 +175,56 @@ async function validateProduct(product, currentId) {
     const errors = [];
 
     if (!product.title) {
-        errors.push({ field: 'title', message: 'El nombre es obligatorio.' });
+        errors.push({
+            field: 'title',
+            message: 'El nombre es obligatorio.'
+        });
     } else {
         if (!/^[A-ZÁÉÍÓÚÑ]/.test(product.title)) {
-            errors.push({ field: 'title', message: 'El nombre debe empezar por mayúscula.' });
+            errors.push({
+                field: 'title',
+                message: 'El nombre debe empezar por mayúscula.'
+            });
         }
+
         if (product.title.length > 100) {
-            errors.push({ field: 'title', message: 'El nombre no puede superar los 100 caracteres.' });
+            errors.push({
+                field: 'title',
+                message: 'El nombre no puede superar los 100 caracteres.'
+            });
         }
 
         const sameTitle = await products.findProductByTitle(product.title);
+
         if (sameTitle && sameTitle._id.toString() !== currentId) {
-            errors.push({ field: 'title', message: 'Ya existe un producto con ese nombre.' });
+            errors.push({
+                field: 'title',
+                message: 'Ya existe un producto con ese nombre.'
+            });
         }
     }
 
     if (product.text.length < 20 || product.text.length > 500) {
-        errors.push({ field: 'text', message: 'La descripción debe tener entre 20 y 500 caracteres.' });
+        errors.push({
+            field: 'text',
+            message: 'La descripción debe tener entre 20 y 500 caracteres.'
+        });
     }
 
     if (!categories.includes(product.category)) {
-        errors.push({ field: 'category', message: 'Selecciona una categoría válida.' });
+        errors.push({
+            field: 'category',
+            message: 'Selecciona una categoría válida.'
+        });
     }
 
     const price = Number(product.price);
-    if (!/^\d+(?:\.\d{1,2})?$/.test(product.price) || price <= 0 || price > 10000) {
+
+    if (
+        !/^\d+(?:\.\d{1,2})?$/.test(product.price) ||
+        price <= 0 ||
+        price > 10000
+    ) {
         errors.push({
             field: 'price',
             message: 'Introduce un precio entre 0,01 y 10.000 € con un máximo de dos decimales.'
@@ -187,10 +253,12 @@ function validateReview(review, product, currentReviewId) {
     } else {
         const duplicateTitle = (product.reviews ?? []).some(
             (item) =>
-                item._id.toString() !== currentReviewId &&
+                (!currentReviewId ||
+                    item._id.toString() !== currentReviewId) &&
                 typeof item.title === 'string' &&
                 item.title.toLowerCase() === review.title.toLowerCase()
         );
+
         if (duplicateTitle) {
             errors.push('Ya existe una reseña con ese título.');
         }
@@ -202,7 +270,11 @@ function validateReview(review, product, currentReviewId) {
         errors.push('El autor no puede superar los 50 caracteres.');
     }
 
-    if (!Number.isInteger(review.rating) || review.rating < 1 || review.rating > 5) {
+    if (
+        !Number.isInteger(review.rating) ||
+        review.rating < 1 ||
+        review.rating > 5
+    ) {
         errors.push('La puntuación debe estar entre 1 y 5.');
     }
 
@@ -213,25 +285,35 @@ function validateReview(review, product, currentReviewId) {
     return errors;
 }
 
+
 // ---------- Shared processing for creating and editing products ----------
 
 async function saveProduct(req, res, existing) {
     const id = existing?._id.toString();
     const product = readProductForm(req.body);
-    const uploadedImage = req.file ? '/uploads/' + req.file.filename : null;
+    const uploadedImage = req.file
+        ? '/uploads/' + req.file.filename
+        : null;
 
     const errors = await validateProduct(product, id);
 
     if (req.file) {
         if (!(await isAllowedProductImage(req.file))) {
-            errors.push({ field: 'image', message: 'La imagen debe ser un archivo PNG o JPEG válido.' });
+            errors.push({
+                field: 'image',
+                message: 'La imagen debe ser un archivo PNG o JPEG válido.'
+            });
         }
     } else if (!existing) {
-        errors.push({ field: 'image', message: 'Selecciona una imagen para el producto.' });
+        errors.push({
+            field: 'image',
+            message: 'Selecciona una imagen para el producto.'
+        });
     }
 
     if (errors.length > 0) {
         await removeUpload(uploadedImage);
+
         if (res.locals.jsonResponse) {
             return res.status(400).json({
                 errors: errors.map((error) => error.message),
@@ -241,19 +323,24 @@ async function saveProduct(req, res, existing) {
 
         return renderError(res, 400, {
             message: errors.map((error) => error.message).join(' '),
-            backUrl: existing ? `/products/${id}/edit` : '/products/new',
-            backText: existing ? 'Volver a editar el producto' : 'Volver a añadir producto'
+            backUrl: existing
+                ? `/products/${id}/edit`
+                : '/products/new',
+            backText: existing
+                ? 'Volver a editar el producto'
+                : 'Volver a añadir producto'
         });
     }
 
     product.price = Number(product.price);
+
     if (uploadedImage) {
         product.image = uploadedImage;
     }
 
     if (existing) {
-        // If no new image is chosen, the previous one is kept
         await products.updateProduct(id, product);
+
         if (uploadedImage) {
             await removeUpload(existing.image);
         }
@@ -266,8 +353,13 @@ async function saveProduct(req, res, existing) {
         });
     }
 
-    const result = await products.addProduct({ ...product, reviews: [] });
+    const result = await products.addProduct({
+        ...product,
+        reviews: []
+    });
+
     const productUrl = `/products/${result.insertedId}`;
+
     const success = {
         title: 'Producto creado',
         message: 'El producto se ha añadido correctamente.',
@@ -276,9 +368,13 @@ async function saveProduct(req, res, existing) {
         redirectUrl: productUrl
     };
 
-    if (res.locals.jsonResponse) return res.json(success);
+    if (res.locals.jsonResponse) {
+        return res.json(success);
+    }
+
     return renderConfirmation(res, success);
 }
+
 
 // ---------- Main page ----------
 
@@ -286,9 +382,16 @@ router.get(
     '/',
     asyncRoute(async (req, res) => {
         const search = trimmedField(req.query.search);
-        const category = categories.includes(req.query.category) ? req.query.category : '';
 
-        const result = await products.getProducts(search, category, req.query.page);
+        const category = categories.includes(req.query.category)
+            ? req.query.category
+            : '';
+
+        const result = await products.getProducts(
+            search,
+            category,
+            req.query.page
+        );
 
         res.render('index', {
             pageTitle: 'Inicio',
@@ -303,18 +406,25 @@ router.get(
 );
 
 
-// Infinite scroll: it will return a JSON with the products if there are any
+// Infinite scroll
 router.get(
     '/loadmoreproducts',
     asyncRoute(async (req, res) => {
         const page = Math.max(1, parseInt(req.query.page) || 1);
         const search = trimmedField(req.query.search);
+
         const category = categories.includes(req.query.category)
             ? req.query.category
             : '';
 
-        await setTimeout(500); // Simulate a delay 
-        const result = await products.getProducts(search, category, page, 6);
+        await setTimeout(500);
+
+        const result = await products.getProducts(
+            search,
+            category,
+            page,
+            6
+        );
 
         res.json({
             products: result.products,
@@ -331,14 +441,21 @@ router.get(
     '/api/products/title-availability',
     asyncRoute(async (req, res) => {
         const title = trimmedField(req.query.title);
-        const excludeId = ObjectId.isValid(req.query.excludeId) ? req.query.excludeId : '';
+
+        const excludeId = ObjectId.isValid(req.query.excludeId)
+            ? req.query.excludeId
+            : '';
 
         if (!title || title.length > 100) {
-            return res.status(400).json({ error: 'Introduce un nombre válido.' });
+            return res.status(400).json({
+                error: 'Introduce un nombre válido.'
+            });
         }
 
         const sameTitle = await products.findProductByTitle(title);
-        const available = !sameTitle || sameTitle._id.toString() === excludeId;
+
+        const available =
+            !sameTitle || sameTitle._id.toString() === excludeId;
 
         res.json({ available });
     })
@@ -351,7 +468,8 @@ router.get('/products/new', (req, res) => {
 router.post(
     '/products/new',
     (req, res, next) => {
-        res.locals.jsonResponse = req.get('Accept')?.includes('application/json') ?? false;
+        res.locals.jsonResponse =
+            req.get('Accept')?.includes('application/json') ?? false;
         next();
     },
     upload.single('image'),
@@ -364,16 +482,23 @@ router.get(
     '/products/:id',
     asyncRoute(async (req, res) => {
         const product = await findProduct(req.params.id);
-        if (!product) return renderNotFound(res);
+
+        if (!product) {
+            return renderNotFound(res);
+        }
 
         const productId = product._id.toString();
+
         product.reviews = (product.reviews ?? []).map((review) => ({
             ...review,
             productId,
             ratingStars: starsForRating(review.rating)
         }));
 
-        res.render('detail', { pageTitle: product.title, product });
+        res.render('detail', {
+            pageTitle: product.title,
+            product
+        });
     })
 );
 
@@ -381,7 +506,10 @@ router.get(
     '/products/:id/edit',
     asyncRoute(async (req, res) => {
         const product = await findProduct(req.params.id);
-        if (!product) return renderNotFound(res);
+
+        if (!product) {
+            return renderNotFound(res);
+        }
 
         renderProductForm(res, product);
     })
@@ -394,7 +522,10 @@ router.post(
         const existing = await findProduct(req.params.id);
 
         if (!existing) {
-            await removeUpload(req.file ? '/uploads/' + req.file.filename : null);
+            await removeUpload(
+                req.file ? '/uploads/' + req.file.filename : null
+            );
+
             return renderNotFound(res);
         }
 
@@ -409,7 +540,9 @@ router.post(
             ? await products.deleteProduct(req.params.id)
             : null;
 
-        if (!product) return renderNotFound(res);
+        if (!product) {
+            return renderNotFound(res);
+        }
 
         await removeUpload(product.image);
 
@@ -422,19 +555,40 @@ router.post(
     })
 );
 
+
 // ---------- Reviews (secondary entity) ----------
 
+// Create review using AJAX or traditional form
 router.post(
     '/products/:id/reviews/new',
+    (req, res, next) => {
+        res.locals.jsonResponse =
+            req.get('Accept')?.includes('application/json') ?? false;
+        next();
+    },
     asyncRoute(async (req, res) => {
         const product = await findProduct(req.params.id);
-        if (!product) return renderNotFound(res);
+
+        if (!product) {
+            if (res.locals.jsonResponse) {
+                return res.status(404).json({
+                    errors: ['Producto no encontrado.']
+                });
+            }
+
+            return renderNotFound(res);
+        }
 
         const id = product._id.toString();
         const review = readReviewForm(req.body);
+
         const errors = validateReview(review, product);
 
         if (errors.length > 0) {
+            if (res.locals.jsonResponse) {
+                return res.status(400).json({ errors });
+            }
+
             return renderError(res, 400, {
                 message: errors.join(' '),
                 backUrl: `/products/${id}`,
@@ -442,29 +596,62 @@ router.post(
             });
         }
 
-        // The date is set by the server when the review is created
-        await products.addReview(id, { _id: new ObjectId(), ...review, date: today() });
+        const newReview = {
+            _id: new ObjectId(),
+            title: review.title,
+            author: review.author,
+            rating: review.rating,
+            text: review.text,
+            date: today()
+        };
 
-        renderConfirmation(res, {
+        const result = await products.addReview(id, newReview);
+
+        if (result.matchedCount === 0) {
+            throw new Error(
+                'The product was not found when saving the review.'
+            );
+        }
+
+        if (res.locals.jsonResponse) {
+            return res.status(201).json({
+                review: {
+                    ...newReview,
+                    _id: newReview._id.toString(),
+                    productId: id,
+                    ratingStars: starsForRating(newReview.rating)
+                }
+            });
+        }
+
+        return renderConfirmation(res, {
             title: 'Reseña creada',
             message: 'La reseña se ha creado correctamente.',
             backUrl: `/products/${id}`,
-            backText: 'Volver al producto'
+            backText: 'Ver producto'
         });
     })
 );
 
+
+// Edit review page
 router.get(
     '/products/:id/reviews/:reviewId/edit',
     asyncRoute(async (req, res) => {
         const product = await findProduct(req.params.id);
         const review = findReview(product, req.params.reviewId);
-        if (!review) return renderNotFound(res, 'Reseña no encontrada.');
+
+        if (!review) {
+            return renderNotFound(res, 'Reseña no encontrada.');
+        }
 
         res.render('edit-review', {
             pageTitle: 'Editar reseña',
             product,
-            review: { ...review, ratingStars: starsForRating(review.rating) },
+            review: {
+                ...review,
+                ratingStars: starsForRating(review.rating)
+            },
             ratingOptions: [5, 4, 3, 2, 1].map((value) => ({
                 value,
                 selected: value === ratingValue(review.rating)
@@ -473,12 +660,17 @@ router.get(
     })
 );
 
+
+// Edit review
 router.post(
     '/products/:id/reviews/:reviewId/edit',
     asyncRoute(async (req, res) => {
         const { id, reviewId } = req.params;
         const product = await findProduct(id);
-        if (!findReview(product, reviewId)) return renderNotFound(res, 'Reseña no encontrada.');
+
+        if (!product || !findReview(product, reviewId)) {
+            return renderNotFound(res, 'Reseña no encontrada.');
+        }
 
         const review = readReviewForm(req.body);
         const errors = validateReview(review, product, reviewId);
@@ -493,7 +685,7 @@ router.post(
 
         await products.updateReview(id, reviewId, review);
 
-        renderConfirmation(res, {
+        return renderConfirmation(res, {
             title: 'Reseña actualizada',
             message: 'La reseña se ha actualizado correctamente.',
             backUrl: `/products/${id}`,
@@ -502,16 +694,21 @@ router.post(
     })
 );
 
+
+// Delete review
 router.post(
     '/products/:id/reviews/:reviewId/delete',
     asyncRoute(async (req, res) => {
         const { id, reviewId } = req.params;
         const product = await findProduct(id);
-        if (!findReview(product, reviewId)) return renderNotFound(res, 'Reseña no encontrada.');
+
+        if (!product || !findReview(product, reviewId)) {
+            return renderNotFound(res, 'Reseña no encontrada.');
+        }
 
         await products.deleteReview(id, reviewId);
 
-        renderConfirmation(res, {
+        return renderConfirmation(res, {
             title: 'Reseña eliminada',
             message: 'La reseña se ha eliminado correctamente.',
             backUrl: `/products/${id}`,
@@ -520,15 +717,21 @@ router.post(
     })
 );
 
-// ---------- Error handler: shows the error page instead of crashing ----------
+
+// ---------- Error handler ----------
 
 router.use((error, req, res, next) => {
-    console.error(error);
+    if (res.headersSent) {
+        return next(error);
+    }
+
     if (res.locals.jsonResponse) {
         return res.status(500).json({
             errors: ['Ha ocurrido un error inesperado. Inténtalo de nuevo.']
         });
     }
 
-    renderError(res, 500, { message: 'Ha ocurrido un error inesperado. Inténtalo de nuevo.' });
+    return renderError(res, 500, {
+        message: 'Ha ocurrido un error inesperado. Inténtalo de nuevo.'
+    });
 });
