@@ -454,13 +454,22 @@ On every start, the application copies the sample product images from `data/` to
 #### Ignacio Roncero Medina
 
 **Tasks:**
-
+Implemented AJAX in the New Product page, also image preview in New Product page, 
+JS server verifications and boostrap messages in product form. Also fixed a problem with initialization
+with the DB.
 
 **5 most significant commits:**
-
+-AJAX, validación y previsualización en el alta de nuevos productos (y edición)[https://github.com/CodeURJC-FW-2026-27/webapp20/commit/d498c201fa4448156e79b5a58f29435ee23a5927]
+-Comprobación de título de nuevo elemento con AJAX [https://github.com/CodeURJC-FW-2026-27/webapp20/commit/dcdeceb4aaed74e5c9f76407c7a5f2a336ae42dc]
+-Validación JS y mensajes Boostrap Nuevo elemento [https://github.com/CodeURJC-FW-2026-27/webapp20/commit/f6bfc64c7c782060b124cf5576a807acd1964bc8]
+-Productos de la demo inicializan con la web, no la BBDD [https://github.com/CodeURJC-FW-2026-27/webapp20/commit/a4d0cbaa660064d0fd1839ad1124f4f88c4ee83e]
 
 **5 files with most participation:**
 
+- product-form.js
+- new-product.html
+- router.js
+- load-data.js
 
 ---
 
