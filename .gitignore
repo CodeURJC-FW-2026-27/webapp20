@@ -1,17 +1,45 @@
 # Dependencies
 node_modules/
+.pnp/
+.pnp.*
 
 # Uploaded images (created by the server, not part of the source code)
 uploads/
+!uploads/.gitkeep
 
 # Environment variables
 .env
 .env.*
+!.env.example
 
-# Logs
+# Logs and runtime data
 logs/
 *.log
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Build / coverage / temp artifacts
+dist/
+build/
+coverage/
+.nyc_output/
+.cache/
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# Archives / deliverables
+*.zip
+*.tar.gz
 
 # Operating system files
 .DS_Store
@@ -21,4 +49,6 @@ desktop.ini
 # Editor files (keep shared VS Code settings, e.g. Prettier config)
 .vscode/*
 !.vscode/settings.json
+!.vscode/extensions.json
 .idea/
+*.code-workspace

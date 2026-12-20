@@ -467,12 +467,25 @@ On every start, the application copies the sample product images from `data/` to
 #### Sergio Alejandro Romero
 
 **Tasks:**
-
+- Built reusable Bootstrap modal (`#appModal`) and spinner/busy-state helpers (`views/partials/modal.html`, `public/ui-feedback.js`) shared across forms and views.
+- Implemented drag-and-drop image upload controls with preview, file validation, clear action and `removeImage` flag handling (`public/image-dropzone.js`, `views/new-product.html`).
+- Refactored product creation and editing to submit over AJAX with modal and spinner feedback (`public/product-form.js`).
+- Hardened server-side upload deletion (`removeUpload`) against path traversal, added `removeImage` support on edit, and enabled JSON responses for AJAX flows (`src/router.js`).
+- Replaced `alert()` review error handling with modal feedback and wired product deletion confirmation (`public/reviews.js`, `views/detail.html`).
 
 **5 most significant commits:**
-
+1. [feat(ui): add reusable Bootstrap modal and spinner helpers](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/COMMIT_HASH_1)
+2. [feat(products): add drag-and-drop image preview and removal flag](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/COMMIT_HASH_2)
+3. [refactor(products): submit product form over AJAX with modal feedback](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/COMMIT_HASH_3)
+4. [fix(uploads): guard removeUpload against path traversal and support removeImage](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/COMMIT_HASH_4)
+5. [feat(products): add delete confirmation modal and AJAX review errors](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/COMMIT_HASH_5)
 
 **5 files with most participation:**
+1. [views/partials/modal.html](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/views/partials/modal.html)
+2. [public/ui-feedback.js](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/public/ui-feedback.js)
+3. [public/image-dropzone.js](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/public/image-dropzone.js)
+4. [public/product-form.js](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/public/product-form.js)
+5. [src/router.js](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/src/router.js)
 
 
 ---
