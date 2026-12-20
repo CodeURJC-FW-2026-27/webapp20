@@ -38,6 +38,7 @@
                 enctype="multipart/form-data"
                 data-product-id="{{#isEdit}}{{product._id}}{{/isEdit}}"
                 data-form-mode="{{#isEdit}}edit{{/isEdit}}{{^isEdit}}create{{/isEdit}}"
+                data-default-image="/images/newproduct_icon.png_bg_removed.png.png"
                 novalidate
             >
                 <div id="productFormStatus" class="alert d-none" role="status" aria-live="polite"></div>
@@ -79,7 +80,13 @@
 
                 <div class="mb-3">
                     <label for="productCategory" class="form-label">Categoría</label>
-                    <select class="form-select" id="productCategory" name="category" required aria-describedby="productCategoryFeedback"                    >
+                    <select
+                        class="form-select"
+                        id="productCategory"
+                        name="category"
+                        required
+                        aria-describedby="productCategoryFeedback"
+                    >
                         <option value="" disabled {{^isEdit}}selected{{/isEdit}}>Selecciona una categoría</option>
                         {{#categoryOptions}}
                         <option value="{{name}}" {{#selected}}selected{{/selected}}>{{name}}</option>
@@ -110,6 +117,20 @@
                     <label for="productImage" class="form-label">
                         {{#isEdit}}Cambiar imagen (opcional){{/isEdit}}{{^isEdit}}Imagen del producto{{/isEdit}}
                     </label>
+
+                    <div
+                        id="imageDropzone"
+                        class="border border-2 border-dashed rounded p-3 text-center mb-2"
+                        role="button"
+                        tabindex="0"
+                        aria-label="Arrastra una imagen aquí o haz clic para seleccionar"
+                    >
+                        <i class="bi bi-cloud-arrow-up fs-4 d-block mb-1"></i>
+                        <span class="small d-block">
+                            Arrastra una imagen PNG o JPEG aquí, o haz clic para elegirla
+                        </span>
+                    </div>
+
                     <input
                         type="file"
                         class="form-control"
@@ -119,29 +140,43 @@
                         {{^isEdit}}required{{/isEdit}}
                         aria-describedby="productImageFeedback"
                     />
+                    <input
+                        type="hidden"
+                        id="removeImageFlag"
+                        name="removeImage"
+                        value="false"
+                    />
                     <div class="invalid-feedback" id="productImageFeedback"></div>
-                    {{^isEdit}}
-                    <button
-                        type="button"
-                        class="btn btn-outline-secondary btn-sm mt-2"
-                        id="clearProductImage"
-                        disabled
-                    >
-                        Quitar imagen seleccionada
-                    </button>
-                    {{/isEdit}}
-                    {{#isEdit}}
-                    <div class="form-text">Si no eliges ninguna imagen, se mantiene la actual.</div>
-                    {{/isEdit}}
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                        <button
+                            type="button"
+                            class="btn btn-outline-secondary btn-sm"
+                            id="clearProductImage"
+                            {{^isEdit}}disabled{{/isEdit}}
+                        >
+                            {{#isEdit}}Quitar imagen actual{{/isEdit}}{{^isEdit}}Quitar imagen seleccionada{{/isEdit}}
+                        </button>
+                        {{#isEdit}}
+                        <span class="form-text m-0">
+                            Si quitas la imagen y guardas, se eliminará también en el servidor.
+                        </span>
+                        {{/isEdit}}
+                    </div>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2">
                     <a href="{{cancelUrl}}" class="btn btn-site-secondary">Cancelar</a>
                     <button type="submit" class="btn btn-site-primary">
-                        {{^isEdit}}
-                        <span class="spinner-border spinner-border-sm me-2 d-none" id="productSubmitSpinner" role="status" aria-hidden="true"></span>
-                        {{/isEdit}}
-                        <span id="productSubmitLabel">{{#isEdit}}Guardar cambios{{/isEdit}}{{^isEdit}}Guardar producto{{/isEdit}}</span>
+                        <span
+                            class="spinner-border spinner-border-sm me-2 d-none"
+                            id="productSubmitSpinner"
+                            role="status"
+                            aria-hidden="true"
+                        ></span>
+                        <span id="productSubmitLabel">
+                            {{#isEdit}}Guardar cambios{{/isEdit}}{{^isEdit}}Guardar producto{{/isEdit}}
+                        </span>
                     </button>
                 </div>
             </form>
@@ -149,36 +184,9 @@
     </div>
 </main>
 
-{{^isEdit}}
-<div
-    class="modal fade"
-    id="productErrorModal"
-    tabindex="-1"
-    aria-labelledby="productErrorModalTitle"
-    aria-hidden="true"
->
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title fs-5" id="productErrorModalTitle">No se pudo guardar el producto</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body" id="productErrorModalBody"></div>
-            <div class="modal-footer">
-                <a class="btn btn-site-primary d-none" id="productSuccessLink">Ver producto ahora</a>
-                <button
-                    type="button"
-                    class="btn btn-site-primary"
-                    id="productModalAction"
-                    data-bs-dismiss="modal"
-                >
-                    Corregir datos
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-{{/isEdit}}
+{{> modal}}
 
+<script src="/ui-feedback.js" defer></script>
+<script src="/image-dropzone.js" defer></script>
 <script src="/product-form.js" defer></script>
 {{> footer}}
