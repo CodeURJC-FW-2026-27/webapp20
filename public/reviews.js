@@ -24,6 +24,10 @@ if (reviewForm && reviewsList) {
 
             if (!response.ok) {
                 alert((data.errors || ['No se ha podido crear la reseña.']).join('\n'));
+
+                // Clear the title field after an error
+                reviewForm.elements.title.value = '';
+
                 return;
             }
 
@@ -166,7 +170,7 @@ if (reviewsList) {
             return;
         }
 
-        // Cancel editing
+        // Cancel editing and restore saved values
         const cancelButton = event.target.closest('.cancel-edit-button');
 
         if (cancelButton) {
@@ -179,6 +183,27 @@ if (reviewsList) {
             const form = reviewCard.querySelector('.edit-review-form');
 
             if (content && actions && form) {
+
+                // Restore the last saved title
+                form.elements.title.value =
+                    content.querySelector('.review-title').textContent;
+
+                // Restore the last saved author
+                form.elements.author.value =
+                    content.querySelector('.review-author').textContent;
+
+                // Restore the last saved rating
+                const ratingStars =
+                    content.querySelector('.review-rating').textContent;
+
+                form.elements.rating.value =
+                    Array.from(ratingStars).filter(char => char === '⭐').length;
+
+                // Restore the last saved review text
+                form.elements.text.value =
+                    content.querySelector('.review-text').textContent;
+
+                // Close edit form
                 form.hidden = true;
                 content.hidden = false;
                 actions.hidden = false;
@@ -227,7 +252,7 @@ if (reviewsList) {
             reviewCard.querySelector('.review-rating').textContent = review.ratingStars;
             reviewCard.querySelector('.review-text').textContent = review.text;
 
-            // Update form values
+            // Update form values with saved information
             form.elements.title.value = review.title;
             form.elements.author.value = review.author;
             form.elements.rating.value = review.rating;
