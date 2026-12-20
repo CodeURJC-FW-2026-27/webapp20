@@ -14,6 +14,8 @@ app.set('views', './views');
 
 // Static files and uploaded images
 app.use(express.static('./public'));
+// Parse JSON data from AJAX requests
+app.use(express.json());
 app.use('/uploads', express.static('./uploads'));
 
 app.use(bodyParser.urlencoded({ extended: true }));
