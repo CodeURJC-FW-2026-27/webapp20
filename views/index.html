@@ -49,6 +49,16 @@
             {{/products}}
         </div>
 
+        <!-- Infinite scroll loading indicator -->
+        <div id="products-loading" class="text-center my-4 d-none">
+            <div
+            class="spinner-border text-primary"
+            role="status"
+            aria-label="Cargando productos">
+        </div>
+        <p class="mt-2">Cargando más productos...</p>
+    </div>
+
     </section>
 </main>
 
@@ -61,5 +71,6 @@
         currentPage: 1
     };
 </script>
+
 
 {{> footer}}

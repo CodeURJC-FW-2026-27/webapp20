@@ -2,6 +2,7 @@
 document.addEventListener('DOMContentLoaded', function() {
 
     const container = document.getElementById('products-container');
+    const loadingIndicator = document.getElementById('products-loading');
 
     if (!container || !window.pokeData) return;
 
@@ -52,6 +53,9 @@ document.addEventListener('DOMContentLoaded', function() {
         loading = true;
         page++;
 
+        // Show spinner
+        loadingIndicator?.classList.remove('d-none');
+
         try {
             const data = await fetchProducts(page);
 
@@ -65,9 +69,12 @@ document.addEventListener('DOMContentLoaded', function() {
         } catch (error) {
             console.error(error);
             page--;
-        }
 
-        loading = false;
+        } finally {
+            // Hide spinner and allow next request
+            loadingIndicator?.classList.add('d-none');
+            loading = false;
+        }
     }
 
     function checkScroll() {
