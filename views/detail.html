@@ -1,4 +1,3 @@
-
 {{> header}}
 
 <main class="container py-5">
@@ -46,8 +45,24 @@
                     Editar
                 </a>
 
-                <form action="/products/{{product._id}}/delete" method="POST">
-                    <button type="submit" class="btn btn-site-danger">
+                <form
+                    id="deleteProductForm"
+                    action="/products/{{product._id}}/delete"
+                    method="POST"
+                    data-product-id="{{product._id}}"
+                    data-product-title="{{product.title}}"
+                >
+                    <button
+                        type="submit"
+                        id="deleteProductButton"
+                        class="btn btn-site-danger"
+                    >
+                        <span
+                            class="spinner-border spinner-border-sm me-2 d-none"
+                            id="deleteProductSpinner"
+                            role="status"
+                            aria-hidden="true"
+                        ></span>
                         <i class="bi bi-trash me-1"></i>
                         Borrar
                     </button>
@@ -298,6 +313,9 @@
 
 </main>
 
-<script src="/reviews.js"></script>
+{{> modal}}
+
+<script src="/ui-feedback.js" defer></script>
+<script src="/reviews.js" defer></script>
 
 {{> footer}}
