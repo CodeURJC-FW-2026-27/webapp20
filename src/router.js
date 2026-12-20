@@ -1,8 +1,7 @@
-
 import express from 'express';
 import multer from 'multer';
 import fs from 'node:fs/promises';
-import { extname } from 'node:path';
+import { basename, extname, join, resolve } from 'node:path';
 import { ObjectId } from 'mongodb';
 
 import * as products from './products.js';
@@ -109,14 +108,19 @@ function starsForRating(rating) {
 }
 
 async function removeUpload(imagePath) {
-    if (imagePath?.startsWith('/uploads/')) {
-        const filename = imagePath.replace('/uploads/', '');
-
-        await fs.rm(
-            products.UPLOADS_FOLDER + '/' + filename,
-            { force: true }
-        );
+    if (!imagePath?.startsWith('/uploads/')) {
+        return;
     }
+
+    const filename = basename(imagePath);
+    const uploadsRoot = resolve(products.UPLOADS_FOLDER);
+    const targetPath = resolve(join(uploadsRoot, filename));
+
+    if (!targetPath.startsWith(uploadsRoot + '/')) {
+        return;
+    }
+
+    await fs.rm(targetPath, { force: true });
 }
 
 async function isAllowedProductImage(file) {
@@ -295,6 +299,10 @@ async function saveProduct(req, res, existing) {
         ? '/uploads/' + req.file.filename
         : null;
 
+    const removeImage = Boolean(
+        existing && !uploadedImage && req.body?.removeImage === 'true'
+    );
+
     const errors = await validateProduct(product, id);
 
     if (req.file) {
@@ -336,21 +344,31 @@ async function saveProduct(req, res, existing) {
 
     if (uploadedImage) {
         product.image = uploadedImage;
+    } else if (removeImage) {
+        product.image = '/images/newproduct_icon.png_bg_removed.png.png';
     }
 
     if (existing) {
         await products.updateProduct(id, product);
 
-        if (uploadedImage) {
+        if (uploadedImage || removeImage) {
             await removeUpload(existing.image);
         }
 
-        return renderConfirmation(res, {
+        const productUrl = `/products/${id}`;
+        const success = {
             title: 'Producto actualizado',
             message: 'Los cambios se han guardado correctamente.',
-            backUrl: `/products/${id}`,
-            backText: 'Ver producto'
-        });
+            backUrl: productUrl,
+            backText: 'Ver producto',
+            redirectUrl: productUrl
+        };
+
+        if (res.locals.jsonResponse) {
+            return res.json(success);
+        }
+
+        return renderConfirmation(res, success);
     }
 
     const result = await products.addProduct({
@@ -524,6 +542,11 @@ router.get(
 
 router.post(
     '/products/:id/edit',
+    (req, res, next) => {
+        res.locals.jsonResponse =
+            req.get('Accept')?.includes('application/json') ?? false;
+        next();
+    },
     upload.single('image'),
     asyncRoute(async (req, res) => {
         const existing = await findProduct(req.params.id);
@@ -532,6 +555,12 @@ router.post(
             await removeUpload(
                 req.file ? '/uploads/' + req.file.filename : null
             );
+
+            if (res.locals.jsonResponse) {
+                return res.status(404).json({
+                    errors: ['Producto no encontrado.']
+                });
+            }
 
             return renderNotFound(res);
         }
@@ -542,16 +571,35 @@ router.post(
 
 router.post(
     '/products/:id/delete',
+    (req, res, next) => {
+        res.locals.jsonResponse =
+            req.get('Accept')?.includes('application/json') ?? false;
+        next();
+    },
     asyncRoute(async (req, res) => {
         const product = ObjectId.isValid(req.params.id)
             ? await products.deleteProduct(req.params.id)
             : null;
 
         if (!product) {
+            if (res.locals.jsonResponse) {
+                return res.status(404).json({
+                    errors: ['Producto no encontrado.']
+                });
+            }
+
             return renderNotFound(res);
         }
 
         await removeUpload(product.image);
+
+        if (res.locals.jsonResponse) {
+            return res.json({
+                title: 'Producto eliminado',
+                message: 'El producto y sus reseñas se han eliminado correctamente.',
+                redirectUrl: '/'
+            });
+        }
 
         renderConfirmation(res, {
             title: 'Producto eliminado',
