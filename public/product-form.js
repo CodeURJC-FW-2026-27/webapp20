@@ -1,3 +1,7 @@
+/**
+ * Handles client-side validation, AJAX duplicate title check, image dropzone,
+ * and AJAX submission for product creation and editing.
+ */
 const productForm = document.querySelector('.review-form');
 
 if (productForm) {
@@ -6,27 +10,29 @@ if (productForm) {
     const titleStatus = document.getElementById('productTitleStatus');
     const imageField = document.getElementById('productImage');
     const imagePreview = document.getElementById('productImagePreview');
+    const dropzoneEl = document.getElementById('imageDropzone');
     const clearImageButton = document.getElementById('clearProductImage');
+    const removeImageFlag = document.getElementById('removeImageFlag');
     const formStatus = document.getElementById('productFormStatus');
-    const errorModalElement = document.getElementById('productErrorModal');
-    const errorModalTitle = document.getElementById('productErrorModalTitle');
-    const errorModalBody = document.getElementById('productErrorModalBody');
-    const modalAction = document.getElementById('productModalAction');
-    const successLink = document.getElementById('productSuccessLink');
+    const submitButton = productForm.querySelector('button[type="submit"]');
     const submitSpinner = document.getElementById('productSubmitSpinner');
     const submitLabel = document.getElementById('productSubmitLabel');
-    const errorModal =
-        errorModalElement && window.bootstrap?.Modal
-            ? window.bootstrap.Modal.getOrCreateInstance(errorModalElement)
+
+    const feedback =
+        typeof window.UiFeedback === 'function'
+            ? new window.UiFeedback('appModal')
             : null;
+
     const isCreateForm = productForm.dataset.formMode === 'create';
+    const defaultImageSrc =
+        productForm.dataset.defaultImage || '/images/newproduct_icon.png_bg_removed.png.png';
+    const originalImageSrc = imagePreview?.getAttribute('src') || defaultImageSrc;
+    const originalImageAlt = imagePreview?.alt || 'Imagen del producto';
     const draftKey = 'new-product-form-draft';
-    const originalImageSource = imagePreview.src;
-    const originalImageAlt = imagePreview.alt;
     const successRedirectDelay = 4000;
+
     let submitted = false;
     let submitting = false;
-    let nativeSubmitAllowed = false;
     let titleCheckState = 'idle';
     let checkedTitle = '';
     let titleRequestVersion = 0;
@@ -37,6 +43,7 @@ if (productForm) {
     let fieldToFocusAfterModal;
 
     function showFormStatus(message, type = 'danger') {
+        if (!formStatus) return;
         formStatus.textContent = message;
         formStatus.className = `alert alert-${type}`;
         formStatus.setAttribute('role', type === 'danger' ? 'alert' : 'status');
@@ -44,56 +51,77 @@ if (productForm) {
     }
 
     function clearFormStatus() {
+        if (!formStatus) return;
         formStatus.textContent = '';
         formStatus.className = 'alert d-none';
     }
 
     function showErrorDialog(messages, focusField) {
-        const errorMessages = messages.filter((message) => typeof message === 'string' && message);
+        const errorMessages = messages.filter(
+            (message) => typeof message === 'string' && message.trim()
+        );
 
-        if (!errorModal || !errorModalBody) {
+        if (!feedback) {
             showFormStatus(errorMessages.join(' ') || 'No se pudo procesar el formulario.');
             focusField?.focus();
             return;
         }
 
-        errorModalTitle.textContent = 'No se pudo guardar el producto';
-        modalAction.textContent = 'Corregir datos';
-        successLink.classList.add('d-none');
-        successLink.removeAttribute('href');
-
-        const list = document.createElement('ul');
-        list.className = 'mb-0';
-        errorMessages.forEach((message) => {
-            const item = document.createElement('li');
-            item.textContent = message;
-            list.append(item);
+        fieldToFocusAfterModal = focusField || null;
+        feedback.showMessage({
+            title: isCreateForm
+                ? 'No se pudo guardar el producto'
+                : 'No se pudieron guardar los cambios',
+            messages: errorMessages.length
+                ? errorMessages
+                : ['No se pudo procesar el formulario.'],
+            confirmText: 'Corregir datos',
+            confirmVariant: 'site-primary',
+            onHidden: () => {
+                fieldToFocusAfterModal?.focus();
+                fieldToFocusAfterModal = null;
+            }
         });
-        errorModalBody.replaceChildren(list);
-        fieldToFocusAfterModal = focusField;
-        errorModal.show();
     }
 
     function showSuccessDialog(message, redirectUrl) {
-        if (!errorModal || !errorModalBody) {
+        if (!feedback) {
             showFormStatus(message, 'success');
             return;
         }
 
-        errorModalTitle.textContent = 'Producto creado';
-        errorModalBody.textContent = message;
-        modalAction.textContent = 'Cerrar';
-        successLink.href = redirectUrl;
-        successLink.classList.remove('d-none');
         fieldToFocusAfterModal = null;
-        errorModal.show();
+        feedback.showMessage({
+            title: isCreateForm ? 'Producto creado' : 'Producto actualizado',
+            messages: [message],
+            confirmText: 'Cerrar',
+            confirmVariant: 'site-primary',
+            linkHref: redirectUrl,
+            linkText: 'Ver producto ahora'
+        });
     }
 
-    if (errorModalElement) {
-        errorModalElement.addEventListener('hidden.bs.modal', () => {
-            fieldToFocusAfterModal?.focus();
-            fieldToFocusAfterModal = null;
-        });
+    function setSubmitLoading(isLoading, labelText) {
+        if (!submitButton) return;
+
+        if (feedback) {
+            feedback.setButtonLoading(
+                submitButton,
+                isLoading,
+                labelText,
+                productForm
+            );
+            return;
+        }
+
+        submitButton.disabled = isLoading;
+        if (submitSpinner) submitSpinner.classList.toggle('d-none', !isLoading);
+        if (submitLabel && labelText) submitLabel.textContent = labelText;
+        if (isLoading) {
+            productForm.setAttribute('aria-busy', 'true');
+        } else {
+            productForm.removeAttribute('aria-busy');
+        }
     }
 
     function draftFields() {
@@ -123,7 +151,7 @@ if (productForm) {
 
             const draft = JSON.parse(storedDraft);
             if (!draft || typeof draft !== 'object' || Array.isArray(draft)) {
-                throw new Error('El borrador guardado no es válido.');
+                throw new Error('Invalid draft format.');
             }
 
             draftFields().forEach((field) => {
@@ -138,7 +166,7 @@ if (productForm) {
             try {
                 sessionStorage.removeItem(draftKey);
             } catch (storageError) {
-                console.error('No se pudo borrar el borrador inválido del formulario.', storageError);
+                console.error('Failed to remove invalid form draft.', storageError);
             }
             showFormStatus('No se pudieron recuperar los datos guardados del formulario.');
         }
@@ -149,7 +177,7 @@ if (productForm) {
             sessionStorage.removeItem(draftKey);
             return true;
         } catch (error) {
-            console.error('No se pudo borrar el borrador del formulario.', error);
+            console.error('Failed to clear form draft.', error);
             return false;
         }
     }
@@ -165,9 +193,17 @@ if (productForm) {
 
     function setTitleStatus(state, message = '') {
         titleCheckState = state;
+        if (!titleStatus) return;
         titleStatus.textContent = message;
         titleStatus.classList.toggle('text-success', state === 'available');
         titleStatus.classList.toggle('text-danger', state === 'error');
+    }
+
+    function isAllowedImageFile(file) {
+        const extension = file.name.split('.').pop()?.toLowerCase() || '';
+        const isPng = extension === 'png' && file.type === 'image/png';
+        const isJpeg = ['jpg', 'jpeg'].includes(extension) && file.type === 'image/jpeg';
+        return isPng || isJpeg;
     }
 
     function validationMessage(field) {
@@ -204,12 +240,8 @@ if (productForm) {
             if (field.required && field.files.length === 0) {
                 return 'Selecciona una imagen para el producto.';
             }
-            if (field.files.length > 0) {
-                const file = field.files[0];
-                const extension = file.name.split('.').pop().toLowerCase();
-                const isPng = extension === 'png' && file.type === 'image/png';
-                const isJpeg = ['jpg', 'jpeg'].includes(extension) && file.type === 'image/jpeg';
-                if (!isPng && !isJpeg) return 'La imagen debe ser un archivo PNG o JPEG válido.';
+            if (field.files.length > 0 && !isAllowedImageFile(field.files[0])) {
+                return 'La imagen debe ser un archivo PNG o JPEG válido.';
             }
         }
 
@@ -221,7 +253,7 @@ if (productForm) {
     }
 
     function validateField(field) {
-        const feedback = document.getElementById(`${field.id}Feedback`);
+        const feedbackEl = document.getElementById(`${field.id}Feedback`);
         field.setCustomValidity('');
         const message = validationMessage(field);
         field.classList.toggle('is-invalid', Boolean(message));
@@ -234,7 +266,7 @@ if (productForm) {
         field.setAttribute('aria-invalid', String(Boolean(message)));
         field.setCustomValidity(message);
 
-        if (feedback) feedback.textContent = message;
+        if (feedbackEl) feedbackEl.textContent = message;
         return !message;
     }
 
@@ -243,14 +275,9 @@ if (productForm) {
 
         const errorsByField = new Map();
         fieldErrors.forEach((error) => {
-            if (
-                !error ||
-                typeof error.field !== 'string' ||
-                typeof error.message !== 'string'
-            ) {
+            if (!error || typeof error.field !== 'string' || typeof error.message !== 'string') {
                 return;
             }
-
             const messages = errorsByField.get(error.field) ?? [];
             messages.push(error.message);
             errorsByField.set(error.field, messages);
@@ -262,28 +289,47 @@ if (productForm) {
             if (!field) return;
 
             const message = messages.join(' ');
-            const feedback = document.getElementById(`${field.id}Feedback`);
+            const feedbackEl = document.getElementById(`${field.id}Feedback`);
             field.classList.add('is-invalid');
             field.classList.remove('is-valid');
             field.setAttribute('aria-invalid', 'true');
             field.setCustomValidity(message);
-            if (feedback) feedback.textContent = message;
+            if (feedbackEl) feedbackEl.textContent = message;
             invalidFields.push(field);
         });
         return invalidFields;
     }
 
-    function updateImagePreview() {
+    let removedExistingInEdit = false;
+
+    function revokePreviewUrl() {
         if (previewObjectUrl) {
             URL.revokeObjectURL(previewObjectUrl);
             previewObjectUrl = null;
         }
+    }
+
+    function syncClearButton() {
+        if (!clearImageButton || !imageField) return;
+        const hasFile = imageField.files.length > 0;
+        const hasExisting = !isCreateForm && !removedExistingInEdit && Boolean(originalImageSrc);
+        clearImageButton.disabled = !(hasFile || hasExisting);
+    }
+
+    function updateImagePreview() {
+        revokePreviewUrl();
+        if (!imageField || !imagePreview) return;
 
         const [file] = imageField.files;
         if (!file) {
-            imagePreview.src = originalImageSource;
-            imagePreview.alt = originalImageAlt;
-            if (clearImageButton) clearImageButton.disabled = true;
+            if (!isCreateForm && removedExistingInEdit) {
+                imagePreview.src = defaultImageSrc;
+                imagePreview.alt = 'Sin imagen';
+            } else {
+                imagePreview.src = originalImageSrc;
+                imagePreview.alt = originalImageAlt;
+            }
+            syncClearButton();
             return;
         }
 
@@ -291,16 +337,68 @@ if (productForm) {
             previewObjectUrl = URL.createObjectURL(file);
             imagePreview.src = previewObjectUrl;
             imagePreview.alt = 'Vista previa de la imagen seleccionada';
-        } catch (error) {
-            imagePreview.src = originalImageSource;
+            removedExistingInEdit = false;
+            if (removeImageFlag) removeImageFlag.value = 'false';
+        } catch {
+            imagePreview.src = originalImageSrc;
             imagePreview.alt = originalImageAlt;
             showFormStatus('No se pudo mostrar la vista previa de la imagen seleccionada.');
         }
 
-        if (clearImageButton) clearImageButton.disabled = !file;
+        syncClearButton();
+    }
+
+    const dropzoneController =
+        typeof window.ImageDropzoneController === 'function' && imageField
+            ? new window.ImageDropzoneController({
+                  form: productForm,
+                  dropzone: dropzoneEl,
+                  input: imageField,
+                  preview: imagePreview,
+                  clearButton: clearImageButton,
+                  removeFlag: removeImageFlag,
+                  defaultSrc: defaultImageSrc,
+                  defaultAlt: 'Sin imagen',
+                  isEdit: !isCreateForm,
+                  onError: (msg) => showFormStatus(msg),
+                  onChange: () => {
+                      imageField.dataset.touched = 'true';
+                      validateField(imageField);
+                  }
+              })
+            : null;
+
+    if (!dropzoneController && dropzoneEl && imageField) {
+        dropzoneEl.addEventListener('click', () => imageField.click());
+        ['dragenter', 'dragover'].forEach((evtName) => {
+            dropzoneEl.addEventListener(evtName, (event) => {
+                event.preventDefault();
+                dropzoneEl.classList.add('is-dragover', 'border-primary', 'bg-light');
+            });
+        });
+        ['dragleave', 'dragend'].forEach((evtName) => {
+            dropzoneEl.addEventListener(evtName, () => {
+                dropzoneEl.classList.remove('is-dragover', 'border-primary', 'bg-light');
+            });
+        });
+        dropzoneEl.addEventListener('drop', (event) => {
+            event.preventDefault();
+            dropzoneEl.classList.remove('is-dragover', 'border-primary', 'bg-light');
+            const files = event.dataTransfer?.files;
+            if (!files || files.length === 0) return;
+            if (typeof DataTransfer !== 'undefined') {
+                const transfer = new DataTransfer();
+                transfer.items.add(files[0]);
+                imageField.files = transfer.files;
+            }
+            imageField.dataset.touched = 'true';
+            updateImagePreview();
+            validateField(imageField);
+        });
     }
 
     async function checkTitleAvailability() {
+        if (!titleField) return 'invalid';
         const title = titleField.value.trim();
         if (localTitleValidationMessage(title)) return 'invalid';
         if (checkedTitle === title && ['available', 'duplicate'].includes(titleCheckState)) {
@@ -352,6 +450,7 @@ if (productForm) {
     }
 
     function handleTitleInput() {
+        if (!titleField) return;
         titleRequestVersion += 1;
         if (titleRequestController) titleRequestController.abort();
         clearTimeout(titleCheckTimer);
@@ -392,7 +491,7 @@ if (productForm) {
 
         field.addEventListener('change', () => {
             saveDraft();
-            if (field === imageField) {
+            if (field === imageField && !dropzoneController) {
                 field.dataset.touched = 'true';
                 updateImagePreview();
             }
@@ -405,131 +504,115 @@ if (productForm) {
         });
     });
 
-    if (clearImageButton) {
+    if (clearImageButton && !dropzoneController && imageField) {
         clearImageButton.addEventListener('click', () => {
             imageField.value = '';
             imageField.dataset.touched = 'true';
+            if (!isCreateForm) {
+                removedExistingInEdit = true;
+                if (removeImageFlag) removeImageFlag.value = 'true';
+            }
             updateImagePreview();
             validateField(imageField);
         });
     }
 
-    productForm.addEventListener('submit', async (event) => {
-        if (submitting) {
-            if (nativeSubmitAllowed) {
-                nativeSubmitAllowed = false;
-                return;
-            }
-            event.preventDefault();
-            return;
-        }
+    syncClearButton();
 
+    productForm.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (submitting) return;
+
         clearFormStatus();
         submitted = true;
-        if (isCreateForm) productForm.classList.add('was-validated');
+        productForm.classList.add('was-validated');
         const invalidFields = fields.filter((field) => !validateField(field));
 
         if (invalidFields.length > 0) {
-            if (isCreateForm) {
-                showErrorDialog(invalidFields.map(validationMessage), invalidFields[0]);
-            } else {
-                invalidFields[0].focus();
-            }
+            showErrorDialog(invalidFields.map(validationMessage), invalidFields[0]);
             return;
         }
 
         submitting = true;
         clearTimeout(titleCheckTimer);
         const availability = await checkTitleAvailability();
-        if (availability === 'duplicate' || availability === 'invalid' || availability === 'stale') {
+        if (['duplicate', 'invalid', 'stale'].includes(availability)) {
             submitting = false;
-            const message = availability === 'duplicate'
-                ? 'Ya existe un producto con ese nombre.'
-                : availability === 'stale'
-                    ? 'El nombre ha cambiado durante la comprobación. Vuelve a intentarlo.'
-                    : validationMessage(titleField);
-            if (isCreateForm) {
-                showErrorDialog([message], titleField);
-            } else {
-                titleField.focus();
-            }
+            const message =
+                availability === 'duplicate'
+                    ? 'Ya existe un producto con ese nombre.'
+                    : availability === 'stale'
+                      ? 'El nombre ha cambiado durante la comprobación. Vuelve a intentarlo.'
+                      : validationMessage(titleField);
+            showErrorDialog([message], titleField);
             return;
         }
 
-        if (isCreateForm) {
-            const submitButton = productForm.querySelector('button[type="submit"]');
-            submitButton.disabled = true;
-            submitLabel.textContent = 'Guardando…';
-            submitSpinner.classList.remove('d-none');
-            productForm.setAttribute('aria-busy', 'true');
+        setSubmitLoading(true, 'Guardando…');
 
+        try {
+            let response;
             try {
-                let response;
-                try {
-                    response = await fetch(productForm.action, {
-                        method: productForm.method,
-                        body: new FormData(productForm),
-                        headers: { Accept: 'application/json' }
-                    });
-                } catch {
-                    throw new Error('No se pudo conectar con el servidor.');
-                }
+                response = await fetch(productForm.action, {
+                    method: productForm.method,
+                    body: new FormData(productForm),
+                    headers: { Accept: 'application/json' }
+                });
+            } catch {
+                throw new Error('No se pudo conectar con el servidor.');
+            }
 
-                let result;
-                try {
-                    result = await response.json();
-                } catch {
-                    throw new Error('El servidor devolvió una respuesta no válida.');
-                }
+            let result;
+            try {
+                result = await response.json();
+            } catch {
+                throw new Error('El servidor devolvió una respuesta no válida.');
+            }
 
-                if (!result || typeof result !== 'object') {
-                    throw new Error('El servidor devolvió una respuesta no válida.');
-                }
+            if (!result || typeof result !== 'object') {
+                throw new Error('El servidor devolvió una respuesta no válida.');
+            }
 
-                if (!response.ok) {
-                    const errors = Array.isArray(result.errors) ? result.errors : [];
-                    const requestError = new Error(errors.join(' ') || 'No se pudo guardar el producto.');
-                    requestError.messages = errors;
-                    requestError.fieldErrors = result.fieldErrors;
-                    throw requestError;
-                }
-
-                if (
-                    typeof result.title !== 'string' ||
-                    typeof result.message !== 'string' ||
-                    typeof result.redirectUrl !== 'string'
-                ) {
-                    throw new Error('El servidor devolvió una respuesta no válida.');
-                }
-
-                if (!clearDraft()) {
-                    result.message += ' No se pudo borrar el borrador temporal de esta sesión.';
-                }
-                showSuccessDialog(
-                    `${result.message} Serás redirigido brevemente al producto.`,
-                    result.redirectUrl
+            if (!response.ok) {
+                const errors = Array.isArray(result.errors) ? result.errors : [];
+                const requestError = new Error(
+                    errors.join(' ') || 'No se pudo guardar el producto.'
                 );
-                submitSpinner.classList.add('d-none');
-                submitLabel.textContent = 'Producto creado';
-                productForm.removeAttribute('aria-busy');
-                window.setTimeout(() => window.location.assign(result.redirectUrl), successRedirectDelay);
-            } catch (error) {
-                const invalidServerFields = applyServerFieldErrors(error.fieldErrors);
-                const messages = Array.isArray(error.messages) && error.messages.length > 0
+                requestError.messages = errors;
+                requestError.fieldErrors = result.fieldErrors;
+                throw requestError;
+            }
+
+            if (
+                typeof result.title !== 'string' ||
+                typeof result.message !== 'string' ||
+                typeof result.redirectUrl !== 'string'
+            ) {
+                throw new Error('El servidor devolvió una respuesta no válida.');
+            }
+
+            if (isCreateForm && !clearDraft()) {
+                result.message += ' No se pudo borrar el borrador temporal de esta sesión.';
+            }
+
+            setSubmitLoading(false);
+            showSuccessDialog(
+                `${result.message} Serás redirigido brevemente al producto.`,
+                result.redirectUrl
+            );
+            window.setTimeout(
+                () => window.location.assign(result.redirectUrl),
+                successRedirectDelay
+            );
+        } catch (error) {
+            const invalidServerFields = applyServerFieldErrors(error.fieldErrors);
+            const messages =
+                Array.isArray(error.messages) && error.messages.length > 0
                     ? error.messages
                     : [error.message || 'No se pudo guardar el producto.'];
-                showErrorDialog(messages, invalidServerFields[0]);
-                submitting = false;
-                submitButton.disabled = false;
-                submitLabel.textContent = 'Guardar producto';
-                submitSpinner.classList.add('d-none');
-                productForm.removeAttribute('aria-busy');
-            }
-            return;
+            setSubmitLoading(false);
+            showErrorDialog(messages, invalidServerFields[0]);
+            submitting = false;
         }
-
-        nativeSubmitAllowed = true;
-        productForm.requestSubmit();
     });
 }
