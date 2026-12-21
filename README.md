@@ -511,12 +511,32 @@ On every start, the application copies the sample product images from `data/` to
 
 
 **Tasks:**
+-Implemented AJAX review creation, allowing users to add new reviews without reloading the product detail page.
+
+-Implemented inline AJAX review editing, replacing the review content with an editable form and updating it dynamically after saving.
+
+-Implemented AJAX review deletion, removing reviews dynamically without reloading the page.
+
+-Added Bootstrap client-side validation to review forms, displaying errors below the corresponding fields.
+
+-Implemented AJAX title availability checks to prevent duplicate review titles within the same product.
+
+-Added the possibility to cancel review editing and restore the original saved values.
+
+-Added loading spinners to AJAX review creation, editing and deletion operations.
 
 
 **5 most significant commits:**
+- [feat: delete reviews with AJAX](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/5a4eb7a8a52755dd72b4983f04018dba926ff9d3)
+- [feat: edit reviews with AJAX](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/2290e56e266cd87a3e8d20c222cc9cb606fade3c)
+- [feat: create reviews using AJAX](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/c02179d71bdd927f1011260bf71887b182ea9903)
+- [feat: add loading spinners to AJAX review operations](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/f8ebc7daaaf38a6a1838f985a8b659a25c2a0fcc)
+- [feat: add Bootstrap validation to review forms](https://github.com/CodeURJC-FW-2026-27/webapp20/commit/bdba801686c39ed4a24caf3781de6550cf42d159)
 
 
 **5 files with most participation:**
 
+-[public/js/reviews.js](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/public/js/reviews.js)
+- [views/detail.html](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/views/detail.html)
+- [src/router.js](https://github.com/CodeURJC-FW-2026-27/webapp20/blob/main/src/router.js)
 
----
