@@ -1,3 +1,4 @@
+
 import express from 'express';
 import multer from 'multer';
 import fs from 'node:fs/promises';
@@ -356,6 +357,7 @@ async function saveProduct(req, res, existing) {
         }
 
         const productUrl = `/products/${id}`;
+
         const success = {
             title: 'Producto actualizado',
             message: 'Los cambios se han guardado correctamente.',
@@ -498,7 +500,8 @@ router.post(
 );
 
 
-// Product detail
+// ---------- Product detail ----------
+
 router.get(
     '/products/:id',
     asyncRoute(async (req, res) => {
@@ -612,6 +615,60 @@ router.post(
 
 
 // ---------- Reviews ----------
+
+// Check review title availability using AJAX
+router.get(
+    '/api/products/:id/reviews/title-availability',
+    asyncRoute(async (req, res) => {
+        const product = await findProduct(req.params.id);
+
+        if (!product) {
+            return res.status(404).json({
+                error: 'Producto no encontrado.'
+            });
+        }
+
+        const title = trimmedField(req.query.title);
+        const excludeReviewId = trimmedField(req.query.excludeReviewId);
+
+        if (!title || title.length > 80) {
+            return res.status(400).json({
+                error: 'Introduce un título válido.'
+            });
+        }
+
+        if (
+            excludeReviewId &&
+            !ObjectId.isValid(excludeReviewId)
+        ) {
+            return res.status(400).json({
+                error: 'Identificador de reseña no válido.'
+            });
+        }
+
+        if (
+            excludeReviewId &&
+            !findReview(product, excludeReviewId)
+        ) {
+            return res.status(404).json({
+                error: 'Reseña no encontrada.'
+            });
+        }
+
+        const duplicateTitle = (product.reviews ?? []).some(
+            (review) =>
+                (!excludeReviewId ||
+                    review._id.toString() !== excludeReviewId) &&
+                typeof review.title === 'string' &&
+                review.title.toLowerCase() === title.toLowerCase()
+        );
+
+        return res.json({
+            available: !duplicateTitle
+        });
+    })
+);
+
 
 // Create review using AJAX or traditional form
 router.post(
@@ -824,3 +881,4 @@ router.use((error, req, res, next) => {
         message: 'Ha ocurrido un error inesperado. Inténtalo de nuevo.'
     });
 });
+

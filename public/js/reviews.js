@@ -1,7 +1,7 @@
 
 /**
  * Handles AJAX product deletion and review CRUD operations.
- * Includes Bootstrap client-side validation for review forms.
+ * Includes Bootstrap client-side validation and AJAX review title availability checks.
  */
 const reviewForm = document.getElementById('newReviewForm');
 const reviewsList = document.getElementById('reviewsList');
@@ -45,17 +45,27 @@ function getFieldError(field) {
     switch (field.name) {
         case 'title':
             if (!value) return 'Introduce un título para la reseña.';
-            if (value.length > 80) return 'El título no puede superar los 80 caracteres.';
+            if (value.length > 80) {
+                return 'El título no puede superar los 80 caracteres.';
+            }
             break;
 
         case 'author':
             if (!value) return 'Introduce el nombre del autor.';
-            if (value.length > 50) return 'El autor no puede superar los 50 caracteres.';
+            if (value.length > 50) {
+                return 'El autor no puede superar los 50 caracteres.';
+            }
             break;
 
         case 'rating': {
             const rating = Number(value);
-            if (!value || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+
+            if (
+                !value ||
+                !Number.isInteger(rating) ||
+                rating < 1 ||
+                rating > 5
+            ) {
                 return 'Selecciona una puntuación entre 1 y 5.';
             }
             break;
@@ -63,8 +73,12 @@ function getFieldError(field) {
 
         case 'text':
             if (!value) return 'Escribe una reseña.';
-            if (value.length < 10) return 'La reseña debe tener al menos 10 caracteres.';
-            if (value.length > 300) return 'La reseña no puede superar los 300 caracteres.';
+            if (value.length < 10) {
+                return 'La reseña debe tener al menos 10 caracteres.';
+            }
+            if (value.length > 300) {
+                return 'La reseña no puede superar los 300 caracteres.';
+            }
             break;
     }
 
@@ -83,6 +97,14 @@ function getFeedbackElement(field) {
     return feedback;
 }
 
+function showFieldError(field, message) {
+    const feedback = getFeedbackElement(field);
+
+    field.classList.add('is-invalid');
+    field.classList.remove('is-valid');
+    feedback.textContent = message;
+}
+
 function validateReviewField(field) {
     if (!field) return true;
 
@@ -90,9 +112,7 @@ function validateReviewField(field) {
     const feedback = getFeedbackElement(field);
 
     if (error) {
-        field.classList.add('is-invalid');
-        field.classList.remove('is-valid');
-        feedback.textContent = error;
+        showFieldError(field, error);
         return false;
     }
 
@@ -111,7 +131,10 @@ function validateReviewForm(form) {
     fields.forEach((field) => {
         if (!validateReviewField(field)) {
             isValid = false;
-            if (!firstInvalidField) firstInvalidField = field;
+
+            if (!firstInvalidField) {
+                firstInvalidField = field;
+            }
         }
     });
 
@@ -128,10 +151,139 @@ function clearReviewValidation(form) {
     getReviewFields(form).forEach((field) => {
         field.classList.remove('is-invalid', 'is-valid');
 
-        const feedback = field.parentElement.querySelector('.invalid-feedback');
-        if (feedback) feedback.textContent = '';
+        const feedback =
+            field.parentElement.querySelector('.invalid-feedback');
+
+        if (feedback) {
+            feedback.textContent = '';
+        }
+
+        delete field.dataset.validationRequest;
     });
 }
+
+// ---------- AJAX review title availability ----------
+
+function getProductIdFromForm(form) {
+    const url = new URL(form.action, window.location.origin);
+    const match = url.pathname.match(/^\/products\/([^/]+)\//);
+
+    return match ? match[1] : null;
+}
+
+async function validateReviewTitleAvailability(form, notifyOnError = false) {
+    const titleField = form.elements.title;
+
+    if (!titleField || !validateReviewField(titleField)) {
+        return false;
+    }
+
+    const title = titleField.value.trim();
+    const productId = getProductIdFromForm(form);
+
+    if (!productId) {
+        showFieldError(
+            titleField,
+            'No se ha podido identificar el producto.'
+        );
+        return false;
+    }
+
+    const requestId =
+        Number(titleField.dataset.validationRequest || 0) + 1;
+
+    titleField.dataset.validationRequest = requestId;
+
+    const params = new URLSearchParams({ title });
+
+    // When editing, exclude the current review from the duplicate check.
+    const reviewId = form.dataset.reviewId;
+
+    if (reviewId) {
+        params.set('excludeReviewId', reviewId);
+    }
+
+    try {
+        const response = await fetch(
+            `/api/products/${encodeURIComponent(productId)}/reviews/title-availability?${params}`,
+            {
+                headers: {
+                    Accept: 'application/json'
+                }
+            }
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        // Ignore outdated responses if the user has changed the title.
+        if (
+            titleField.dataset.validationRequest !== String(requestId) ||
+            titleField.value.trim() !== title
+        ) {
+            return false;
+        }
+
+        if (!response.ok) {
+            const message =
+                data.error || 'No se ha podido comprobar el título.';
+
+            showFieldError(titleField, message);
+
+            if (notifyOnError) {
+                notifyUser('No se pudo comprobar el título', [message]);
+            }
+
+            return false;
+        }
+
+        if (!data.available) {
+            showFieldError(
+                titleField,
+                'Ya existe una reseña con ese título.'
+            );
+
+            return false;
+        }
+
+        titleField.classList.remove('is-invalid');
+        titleField.classList.add('is-valid');
+
+        getFeedbackElement(titleField).textContent = '';
+
+        return true;
+    } catch {
+        if (
+            titleField.dataset.validationRequest !== String(requestId) ||
+            titleField.value.trim() !== title
+        ) {
+            return false;
+        }
+
+        const message =
+            'No se ha podido comprobar el título. Inténtalo de nuevo.';
+
+        showFieldError(titleField, message);
+
+        if (notifyOnError) {
+            notifyUser('Error de conexión', [message]);
+        }
+
+        return false;
+    }
+}
+
+// Check the title when the user leaves the title field.
+document.addEventListener('focusout', function (event) {
+    const field = event.target;
+
+    if (field.name !== 'title') return;
+
+    const form = field.closest('.review-form');
+
+    if (!form || !validateReviewField(field)) return;
+
+    validateReviewTitleAvailability(form);
+});
 
 // Revalidate fields when the user corrects their input.
 document.addEventListener('input', function (event) {
@@ -155,15 +307,24 @@ document.addEventListener('change', function (event) {
 // ---------- Delete product with confirmation modal ----------
 
 if (deleteProductForm) {
-    const deleteButton = document.getElementById('deleteProductButton');
-    const productTitle = deleteProductForm.dataset.productTitle || 'este producto';
+    const deleteButton =
+        document.getElementById('deleteProductButton');
+
+    const productTitle =
+        deleteProductForm.dataset.productTitle || 'este producto';
 
     deleteProductForm.addEventListener('submit', function (event) {
         event.preventDefault();
 
         const runDelete = async () => {
             uiFeedback?.setConfirmLoading(true, 'Borrando…');
-            uiFeedback?.setButtonLoading(deleteButton, true, 'Borrando…', deleteProductForm);
+
+            uiFeedback?.setButtonLoading(
+                deleteButton,
+                true,
+                'Borrando…',
+                deleteProductForm
+            );
 
             try {
                 const response = await fetch(deleteProductForm.action, {
@@ -177,24 +338,38 @@ if (deleteProductForm) {
 
                 if (!response.ok) {
                     uiFeedback?.hide();
+
                     notifyUser(
                         'No se pudo borrar el producto',
-                        data.errors || ['No se ha podido eliminar el producto.']
+                        data.errors || [
+                            'No se ha podido eliminar el producto.'
+                        ]
                     );
+
                     return;
                 }
 
                 uiFeedback?.hide();
+
                 window.location.assign(data.redirectUrl || '/');
             } catch {
                 uiFeedback?.hide();
+
                 notifyUser(
                     'No se pudo borrar el producto',
-                    ['No se pudo conectar con el servidor. Inténtalo de nuevo.']
+                    [
+                        'No se pudo conectar con el servidor. Inténtalo de nuevo.'
+                    ]
                 );
             } finally {
                 uiFeedback?.setConfirmLoading(false);
-                uiFeedback?.setButtonLoading(deleteButton, false, '', deleteProductForm);
+
+                uiFeedback?.setButtonLoading(
+                    deleteButton,
+                    false,
+                    '',
+                    deleteProductForm
+                );
             }
         };
 
@@ -206,7 +381,11 @@ if (deleteProductForm) {
                 confirmVariant: 'site-danger',
                 onConfirm: runDelete
             });
-        } else if (window.confirm(`¿Seguro que quieres borrar "${productTitle}"?`)) {
+        } else if (
+            window.confirm(
+                `¿Seguro que quieres borrar "${productTitle}"?`
+            )
+        ) {
             runDelete();
         }
     });
@@ -220,10 +399,25 @@ if (reviewForm && reviewsList) {
 
         if (!validateReviewForm(reviewForm)) return;
 
-        const submitButton = reviewForm.querySelector('button[type="submit"]');
+        const titleAvailable =
+            await validateReviewTitleAvailability(reviewForm, true);
+
+        if (!titleAvailable) {
+            reviewForm.elements.title.focus();
+            return;
+        }
+
+        const submitButton =
+            reviewForm.querySelector('button[type="submit"]');
+
         const formData = new FormData(reviewForm);
 
-        uiFeedback?.setButtonLoading(submitButton, true, 'Guardando…', reviewForm);
+        uiFeedback?.setButtonLoading(
+            submitButton,
+            true,
+            'Guardando…',
+            reviewForm
+        );
 
         try {
             const response = await fetch(reviewForm.action, {
@@ -239,8 +433,11 @@ if (reviewForm && reviewsList) {
             if (!response.ok) {
                 notifyUser(
                     'No se pudo crear la reseña',
-                    data.errors || ['No se ha podido crear la reseña.']
+                    data.errors || [
+                        'No se ha podido crear la reseña.'
+                    ]
                 );
+
                 return;
             }
 
@@ -338,13 +535,15 @@ if (reviewForm && reviewsList) {
                 </article>
             `;
 
-            const emptyMessage = reviewsList.querySelector('.empty-reviews-message');
+            const emptyMessage =
+                reviewsList.querySelector('.empty-reviews-message');
 
             if (emptyMessage) {
                 emptyMessage.remove();
             }
 
             reviewsList.insertAdjacentHTML('beforeend', reviewHTML);
+
             reviewForm.reset();
             clearReviewValidation(reviewForm);
         } catch {
@@ -353,7 +552,12 @@ if (reviewForm && reviewsList) {
                 ['No se ha podido crear la reseña. Inténtalo de nuevo.']
             );
         } finally {
-            uiFeedback?.setButtonLoading(submitButton, false, '', reviewForm);
+            uiFeedback?.setButtonLoading(
+                submitButton,
+                false,
+                '',
+                reviewForm
+            );
         }
     });
 }
@@ -362,18 +566,26 @@ if (reviewForm && reviewsList) {
 
 if (reviewsList) {
     reviewsList.addEventListener('click', function (event) {
-        const editButton = event.target.closest('.edit-review-button');
+        const editButton =
+            event.target.closest('.edit-review-button');
 
         if (editButton) {
             const reviewCard = editButton.closest('.review-card');
+
             if (!reviewCard) return;
 
-            const content = reviewCard.querySelector('.review-content');
-            const actions = reviewCard.querySelector('.review-actions');
-            const form = reviewCard.querySelector('.edit-review-form');
+            const content =
+                reviewCard.querySelector('.review-content');
+
+            const actions =
+                reviewCard.querySelector('.review-actions');
+
+            const form =
+                reviewCard.querySelector('.edit-review-form');
 
             if (content && actions && form) {
                 clearReviewValidation(form);
+
                 content.hidden = true;
                 actions.hidden = true;
                 form.hidden = false;
@@ -382,25 +594,39 @@ if (reviewsList) {
             return;
         }
 
-        const cancelButton = event.target.closest('.cancel-edit-button');
+        const cancelButton =
+            event.target.closest('.cancel-edit-button');
 
         if (cancelButton) {
             const reviewCard = cancelButton.closest('.review-card');
+
             if (!reviewCard) return;
 
-            const content = reviewCard.querySelector('.review-content');
-            const actions = reviewCard.querySelector('.review-actions');
-            const form = reviewCard.querySelector('.edit-review-form');
+            const content =
+                reviewCard.querySelector('.review-content');
+
+            const actions =
+                reviewCard.querySelector('.review-actions');
+
+            const form =
+                reviewCard.querySelector('.edit-review-form');
 
             if (content && actions && form) {
-                form.elements.title.value = content.querySelector('.review-title').textContent;
-                form.elements.author.value = content.querySelector('.review-author').textContent;
+                form.elements.title.value =
+                    content.querySelector('.review-title').textContent;
 
-                const ratingStars = content.querySelector('.review-rating').textContent;
+                form.elements.author.value =
+                    content.querySelector('.review-author').textContent;
+
+                const ratingStars =
+                    content.querySelector('.review-rating').textContent;
+
                 form.elements.rating.value =
-                    Array.from(ratingStars).filter((ch) => ch === '⭐').length;
+                    Array.from(ratingStars)
+                        .filter((ch) => ch === '⭐').length;
 
-                form.elements.text.value = content.querySelector('.review-text').textContent;
+                form.elements.text.value =
+                    content.querySelector('.review-text').textContent;
 
                 clearReviewValidation(form);
 
@@ -417,16 +643,32 @@ if (reviewsList) {
 if (reviewsList) {
     reviewsList.addEventListener('submit', async function (event) {
         const form = event.target.closest('.edit-review-form');
+
         if (!form) return;
 
         event.preventDefault();
 
         if (!validateReviewForm(form)) return;
 
-        const submitButton = form.querySelector('button[type="submit"]');
+        const titleAvailable =
+            await validateReviewTitleAvailability(form, true);
+
+        if (!titleAvailable) {
+            form.elements.title.focus();
+            return;
+        }
+
+        const submitButton =
+            form.querySelector('button[type="submit"]');
+
         const formData = new FormData(form);
 
-        uiFeedback?.setButtonLoading(submitButton, true, 'Guardando…', form);
+        uiFeedback?.setButtonLoading(
+            submitButton,
+            true,
+            'Guardando…',
+            form
+        );
 
         try {
             const response = await fetch(form.action, {
@@ -442,8 +684,11 @@ if (reviewsList) {
             if (!response.ok) {
                 notifyUser(
                     'No se pudo actualizar la reseña',
-                    data.errors || ['No se ha podido actualizar la reseña.']
+                    data.errors || [
+                        'No se ha podido actualizar la reseña.'
+                    ]
                 );
+
                 return;
             }
 
@@ -452,10 +697,17 @@ if (reviewsList) {
 
             if (!reviewCard) return;
 
-            reviewCard.querySelector('.review-title').textContent = review.title;
-            reviewCard.querySelector('.review-author').textContent = review.author;
-            reviewCard.querySelector('.review-rating').textContent = review.ratingStars;
-            reviewCard.querySelector('.review-text').textContent = review.text;
+            reviewCard.querySelector('.review-title').textContent =
+                review.title;
+
+            reviewCard.querySelector('.review-author').textContent =
+                review.author;
+
+            reviewCard.querySelector('.review-rating').textContent =
+                review.ratingStars;
+
+            reviewCard.querySelector('.review-text').textContent =
+                review.text;
 
             form.elements.title.value = review.title;
             form.elements.author.value = review.author;
@@ -473,7 +725,12 @@ if (reviewsList) {
                 ['No se ha podido actualizar la reseña. Inténtalo de nuevo.']
             );
         } finally {
-            uiFeedback?.setButtonLoading(submitButton, false, '', form);
+            uiFeedback?.setButtonLoading(
+                submitButton,
+                false,
+                '',
+                form
+            );
         }
     });
 }
@@ -483,16 +740,24 @@ if (reviewsList) {
 if (reviewsList) {
     reviewsList.addEventListener('submit', async function (event) {
         const form = event.target.closest('.delete-review-form');
+
         if (!form) return;
 
         event.preventDefault();
 
         const reviewCard = form.closest('.review-card');
-        const deleteButton = form.querySelector('button[type="submit"]');
+
+        const deleteButton =
+            form.querySelector('button[type="submit"]');
 
         if (!reviewCard || !deleteButton) return;
 
-        uiFeedback?.setButtonLoading(deleteButton, true, 'Borrando…', form);
+        uiFeedback?.setButtonLoading(
+            deleteButton,
+            true,
+            'Borrando…',
+            form
+        );
 
         try {
             const response = await fetch(form.action, {
@@ -507,8 +772,11 @@ if (reviewsList) {
             if (!response.ok) {
                 notifyUser(
                     'No se pudo eliminar la reseña',
-                    data.errors || ['No se ha podido eliminar la reseña.']
+                    data.errors || [
+                        'No se ha podido eliminar la reseña.'
+                    ]
                 );
+
                 return;
             }
 
@@ -516,8 +784,12 @@ if (reviewsList) {
 
             if (!reviewsList.querySelector('.review-card')) {
                 const emptyMessage = document.createElement('p');
+
                 emptyMessage.className = 'empty-reviews-message';
-                emptyMessage.textContent = 'Todavía no hay reseñas para este producto.';
+
+                emptyMessage.textContent =
+                    'Todavía no hay reseñas para este producto.';
+
                 reviewsList.appendChild(emptyMessage);
             }
         } catch {
@@ -526,7 +798,12 @@ if (reviewsList) {
                 ['No se ha podido eliminar la reseña. Inténtalo de nuevo.']
             );
         } finally {
-            uiFeedback?.setButtonLoading(deleteButton, false, '', form);
+            uiFeedback?.setButtonLoading(
+                deleteButton,
+                false,
+                '',
+                form
+            );
         }
     });
 }
