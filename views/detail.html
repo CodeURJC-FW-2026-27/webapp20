@@ -1,3 +1,4 @@
+
 {{> header}}
 
 <main class="container py-5">
@@ -66,7 +67,6 @@
         </div>
     </section>
 
-
     <!-- Reviews -->
     <section class="row g-4">
 
@@ -124,6 +124,7 @@
                     data-review-id="{{_id}}"
                     action="/products/{{productId}}/reviews/{{_id}}/edit"
                     method="POST"
+                    novalidate
                     hidden>
 
                     <div class="mb-3">
@@ -139,6 +140,10 @@
                             maxlength="80"
                             required
                         />
+
+                        <div class="invalid-feedback">
+                            Introduce un título para la reseña (máximo 80 caracteres).
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -152,6 +157,10 @@
                             maxlength="50"
                             required
                         />
+
+                        <div class="invalid-feedback">
+                            Introduce el nombre del autor (máximo 50 caracteres).
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -164,6 +173,10 @@
                             </option>
                             {{/ratingOptions}}
                         </select>
+
+                        <div class="invalid-feedback">
+                            Selecciona una puntuación entre 1 y 5.
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -176,6 +189,10 @@
                             minlength="10"
                             maxlength="300"
                             required>{{text}}</textarea>
+
+                        <div class="invalid-feedback">
+                            La reseña debe tener entre 10 y 300 caracteres.
+                        </div>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2">
@@ -200,11 +217,12 @@
             {{/product.reviews}}
 
             {{^product.reviews}}
-                <p class="empty-reviews-message">Todavía no hay reseñas para este producto.</p>
+                <p class="empty-reviews-message">
+                    Todavía no hay reseñas para este producto.
+                </p>
             {{/product.reviews}}
 
         </div>
-
 
         <!-- New review form -->
         <div class="col-12 col-lg-5">
@@ -215,7 +233,8 @@
                 class="review-form"
                 id="newReviewForm"
                 action="/products/{{product._id}}/reviews/new"
-                method="POST">
+                method="POST"
+                novalidate>
 
                 {{#error}}
                     <p class="text-danger">{{error}}</p>
@@ -235,6 +254,10 @@
                         maxlength="80"
                         required
                     />
+
+                    <div class="invalid-feedback">
+                        Introduce un título para la reseña (máximo 80 caracteres).
+                    </div>
                 </div>
 
                 <div class="mb-3">
@@ -251,6 +274,10 @@
                         maxlength="50"
                         required
                     />
+
+                    <div class="invalid-feedback">
+                        Introduce el nombre del autor (máximo 50 caracteres).
+                    </div>
                 </div>
 
                 <div class="mb-3">
@@ -275,6 +302,10 @@
                         <option value="1">1</option>
 
                     </select>
+
+                    <div class="invalid-feedback">
+                        Selecciona una puntuación entre 1 y 5.
+                    </div>
                 </div>
 
                 <div class="mb-4">
@@ -291,6 +322,10 @@
                         minlength="10"
                         maxlength="300"
                         required></textarea>
+
+                    <div class="invalid-feedback">
+                        La reseña debe tener entre 10 y 300 caracteres.
+                    </div>
                 </div>
 
                 <div class="d-flex justify-content-end">

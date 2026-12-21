@@ -1,5 +1,7 @@
+
 /**
- * Handles AJAX product deletion with confirmation modal and review CRUD feedback.
+ * Handles AJAX product deletion and review CRUD operations.
+ * Includes Bootstrap client-side validation for review forms.
  */
 const reviewForm = document.getElementById('newReviewForm');
 const reviewsList = document.getElementById('reviewsList');
@@ -12,6 +14,7 @@ const uiFeedback =
 
 function notifyUser(title, messages) {
     const list = Array.isArray(messages) ? messages : [messages];
+
     if (uiFeedback) {
         uiFeedback.showMessage({
             title,
@@ -21,8 +24,133 @@ function notifyUser(title, messages) {
         });
         return;
     }
+
     window.alert(list.join('\n') || title);
 }
+
+// ---------- Review form validation ----------
+
+function getReviewFields(form) {
+    return [
+        form.elements.title,
+        form.elements.author,
+        form.elements.rating,
+        form.elements.text
+    ];
+}
+
+function getFieldError(field) {
+    const value = field.value.trim();
+
+    switch (field.name) {
+        case 'title':
+            if (!value) return 'Introduce un título para la reseña.';
+            if (value.length > 80) return 'El título no puede superar los 80 caracteres.';
+            break;
+
+        case 'author':
+            if (!value) return 'Introduce el nombre del autor.';
+            if (value.length > 50) return 'El autor no puede superar los 50 caracteres.';
+            break;
+
+        case 'rating': {
+            const rating = Number(value);
+            if (!value || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+                return 'Selecciona una puntuación entre 1 y 5.';
+            }
+            break;
+        }
+
+        case 'text':
+            if (!value) return 'Escribe una reseña.';
+            if (value.length < 10) return 'La reseña debe tener al menos 10 caracteres.';
+            if (value.length > 300) return 'La reseña no puede superar los 300 caracteres.';
+            break;
+    }
+
+    return '';
+}
+
+function getFeedbackElement(field) {
+    let feedback = field.parentElement.querySelector('.invalid-feedback');
+
+    if (!feedback) {
+        feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback';
+        field.insertAdjacentElement('afterend', feedback);
+    }
+
+    return feedback;
+}
+
+function validateReviewField(field) {
+    if (!field) return true;
+
+    const error = getFieldError(field);
+    const feedback = getFeedbackElement(field);
+
+    if (error) {
+        field.classList.add('is-invalid');
+        field.classList.remove('is-valid');
+        feedback.textContent = error;
+        return false;
+    }
+
+    field.classList.remove('is-invalid');
+    field.classList.add('is-valid');
+    feedback.textContent = '';
+
+    return true;
+}
+
+function validateReviewForm(form) {
+    const fields = getReviewFields(form);
+    let isValid = true;
+    let firstInvalidField = null;
+
+    fields.forEach((field) => {
+        if (!validateReviewField(field)) {
+            isValid = false;
+            if (!firstInvalidField) firstInvalidField = field;
+        }
+    });
+
+    if (firstInvalidField) {
+        firstInvalidField.focus();
+    }
+
+    return isValid;
+}
+
+function clearReviewValidation(form) {
+    if (!form) return;
+
+    getReviewFields(form).forEach((field) => {
+        field.classList.remove('is-invalid', 'is-valid');
+
+        const feedback = field.parentElement.querySelector('.invalid-feedback');
+        if (feedback) feedback.textContent = '';
+    });
+}
+
+// Revalidate fields when the user corrects their input.
+document.addEventListener('input', function (event) {
+    const field = event.target;
+    const form = field.closest('.review-form');
+
+    if (form && field.classList.contains('is-invalid')) {
+        validateReviewField(field);
+    }
+});
+
+document.addEventListener('change', function (event) {
+    const field = event.target;
+    const form = field.closest('.review-form');
+
+    if (form && field.classList.contains('is-invalid')) {
+        validateReviewField(field);
+    }
+});
 
 // ---------- Delete product with confirmation modal ----------
 
@@ -90,8 +218,11 @@ if (reviewForm && reviewsList) {
     reviewForm.addEventListener('submit', async function (event) {
         event.preventDefault();
 
+        if (!validateReviewForm(reviewForm)) return;
+
         const submitButton = reviewForm.querySelector('button[type="submit"]');
         const formData = new FormData(reviewForm);
+
         uiFeedback?.setButtonLoading(submitButton, true, 'Guardando…', reviewForm);
 
         try {
@@ -110,7 +241,6 @@ if (reviewForm && reviewsList) {
                     'No se pudo crear la reseña',
                     data.errors || ['No se ha podido crear la reseña.']
                 );
-                reviewForm.elements.title.value = '';
                 return;
             }
 
@@ -127,12 +257,14 @@ if (reviewForm && reviewsList) {
                         <p class="review-rating mb-2">${review.ratingStars}</p>
                         <p class="review-text">${escapeHTML(review.text)}</p>
                     </div>
+
                     <div class="d-flex justify-content-end gap-2 review-actions">
                         <button type="button"
                             class="btn btn-site-primary edit-review-button"
                             data-review-id="${review._id}">
                             Editar
                         </button>
+
                         <form class="delete-review-form"
                             action="/products/${review.productId}/reviews/${review._id}/delete"
                             method="POST">
@@ -141,20 +273,35 @@ if (reviewForm && reviewsList) {
                             </button>
                         </form>
                     </div>
+
                     <form class="review-form edit-review-form mt-3"
                         id="edit-form-${review._id}"
                         data-review-id="${review._id}"
                         action="/products/${review.productId}/reviews/${review._id}/edit"
                         method="POST"
+                        novalidate
                         hidden>
+
                         <div class="mb-3">
                             <label class="form-label">Título de la reseña</label>
-                            <input class="form-control" name="title" value="${escapeHTML(review.title)}" maxlength="80" required>
+                            <input class="form-control"
+                                name="title"
+                                value="${escapeHTML(review.title)}"
+                                maxlength="80"
+                                required>
+                            <div class="invalid-feedback"></div>
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label">Autor</label>
-                            <input class="form-control" name="author" value="${escapeHTML(review.author)}" maxlength="50" required>
+                            <input class="form-control"
+                                name="author"
+                                value="${escapeHTML(review.author)}"
+                                maxlength="50"
+                                required>
+                            <div class="invalid-feedback"></div>
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label">Puntuación</label>
                             <select class="form-select" name="rating" required>
@@ -162,15 +309,27 @@ if (reviewForm && reviewsList) {
                                     `<option value="${value}" ${Number(review.rating) === value ? 'selected' : ''}>${value}</option>`
                                 ).join('')}
                             </select>
+                            <div class="invalid-feedback"></div>
                         </div>
+
                         <div class="mb-3">
                             <label class="form-label">Reseña</label>
-                            <textarea class="form-control" name="text" rows="4" minlength="10" maxlength="300" required>${escapeHTML(review.text)}</textarea>
+                            <textarea class="form-control"
+                                name="text"
+                                rows="4"
+                                minlength="10"
+                                maxlength="300"
+                                required>${escapeHTML(review.text)}</textarea>
+                            <div class="invalid-feedback"></div>
                         </div>
+
                         <div class="d-flex justify-content-end gap-2">
-                            <button type="button" class="btn btn-site-secondary cancel-edit-button" data-review-id="${review._id}">
+                            <button type="button"
+                                class="btn btn-site-secondary cancel-edit-button"
+                                data-review-id="${review._id}">
                                 Cancelar
                             </button>
+
                             <button type="submit" class="btn btn-site-primary">
                                 Guardar cambios
                             </button>
@@ -179,16 +338,15 @@ if (reviewForm && reviewsList) {
                 </article>
             `;
 
-            const emptyMessage =
-                reviewsList.querySelector('.empty-reviews-message') ||
-                reviewsList.querySelector('p');
+            const emptyMessage = reviewsList.querySelector('.empty-reviews-message');
 
-            if (emptyMessage && emptyMessage.textContent.includes('Todavía no hay reseñas')) {
+            if (emptyMessage) {
                 emptyMessage.remove();
             }
 
             reviewsList.insertAdjacentHTML('beforeend', reviewHTML);
             reviewForm.reset();
+            clearReviewValidation(reviewForm);
         } catch {
             notifyUser(
                 'No se pudo crear la reseña',
@@ -205,6 +363,7 @@ if (reviewForm && reviewsList) {
 if (reviewsList) {
     reviewsList.addEventListener('click', function (event) {
         const editButton = event.target.closest('.edit-review-button');
+
         if (editButton) {
             const reviewCard = editButton.closest('.review-card');
             if (!reviewCard) return;
@@ -214,14 +373,17 @@ if (reviewsList) {
             const form = reviewCard.querySelector('.edit-review-form');
 
             if (content && actions && form) {
+                clearReviewValidation(form);
                 content.hidden = true;
                 actions.hidden = true;
                 form.hidden = false;
             }
+
             return;
         }
 
         const cancelButton = event.target.closest('.cancel-edit-button');
+
         if (cancelButton) {
             const reviewCard = cancelButton.closest('.review-card');
             if (!reviewCard) return;
@@ -233,9 +395,14 @@ if (reviewsList) {
             if (content && actions && form) {
                 form.elements.title.value = content.querySelector('.review-title').textContent;
                 form.elements.author.value = content.querySelector('.review-author').textContent;
+
                 const ratingStars = content.querySelector('.review-rating').textContent;
-                form.elements.rating.value = Array.from(ratingStars).filter((ch) => ch === '⭐').length;
+                form.elements.rating.value =
+                    Array.from(ratingStars).filter((ch) => ch === '⭐').length;
+
                 form.elements.text.value = content.querySelector('.review-text').textContent;
+
+                clearReviewValidation(form);
 
                 form.hidden = true;
                 content.hidden = false;
@@ -254,8 +421,11 @@ if (reviewsList) {
 
         event.preventDefault();
 
+        if (!validateReviewForm(form)) return;
+
         const submitButton = form.querySelector('button[type="submit"]');
         const formData = new FormData(form);
+
         uiFeedback?.setButtonLoading(submitButton, true, 'Guardando…', form);
 
         try {
@@ -279,6 +449,7 @@ if (reviewsList) {
 
             const review = data.review;
             const reviewCard = form.closest('.review-card');
+
             if (!reviewCard) return;
 
             reviewCard.querySelector('.review-title').textContent = review.title;
@@ -290,6 +461,8 @@ if (reviewsList) {
             form.elements.author.value = review.author;
             form.elements.rating.value = review.rating;
             form.elements.text.value = review.text;
+
+            clearReviewValidation(form);
 
             form.hidden = true;
             reviewCard.querySelector('.review-content').hidden = false;
@@ -316,6 +489,7 @@ if (reviewsList) {
 
         const reviewCard = form.closest('.review-card');
         const deleteButton = form.querySelector('button[type="submit"]');
+
         if (!reviewCard || !deleteButton) return;
 
         uiFeedback?.setButtonLoading(deleteButton, true, 'Borrando…', form);
