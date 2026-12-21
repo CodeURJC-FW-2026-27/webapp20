@@ -14,14 +14,14 @@ const uiFeedback =
         ? new window.UiFeedback('appModal')
         : null;
 
-function notifyUser(title, messages) {
+function notifyUser(title, messages, confirmText = 'Cerrar') {
     const list = Array.isArray(messages) ? messages : [messages];
 
     if (uiFeedback) {
         uiFeedback.showMessage({
             title,
             messages: list,
-            confirmText: 'Cerrar',
+            confirmText,
             confirmVariant: 'site-primary'
         });
         return;
@@ -30,11 +30,18 @@ function notifyUser(title, messages) {
     window.alert(list.join('\n') || title);
 }
 
-// Show a generic Bootstrap error message for invalid review forms.
-function notifyReviewValidationError() {
+// Show all validation errors in a Bootstrap modal.
+function notifyReviewValidationError(form) {
+    const errors = getReviewFields(form)
+        .map((field) => getFieldError(field))
+        .filter((error) => error);
+
     notifyUser(
-        'Error',
-        ['Ha ocurrido un error.']
+        'No se pudo guardar la reseña',
+        errors.length > 0
+            ? errors
+            : ['Ha ocurrido un error.'],
+        'Corregir datos'
     );
 }
 
@@ -294,7 +301,11 @@ async function validateReviewTitleAvailability(form, notifyOnError = false) {
         showFieldError(titleField, message);
 
         if (notifyOnError) {
-            notifyReviewValidationError();
+            notifyUser(
+                'No se pudo guardar la reseña',
+                [message],
+                'Corregir datos'
+            );
         }
 
         return false;
@@ -341,20 +352,28 @@ async function validateReviewTitleAvailability(form, notifyOnError = false) {
             showFieldError(titleField, message);
 
             if (notifyOnError) {
-                notifyReviewValidationError();
+                notifyUser(
+                    'No se pudo guardar la reseña',
+                    [message],
+                    'Corregir datos'
+                );
             }
 
             return false;
         }
 
         if (!data.available) {
-            showFieldError(
-                titleField,
-                'Ya existe una reseña con ese título.'
-            );
+            const message =
+                'Ya existe una reseña con ese título.';
+
+            showFieldError(titleField, message);
 
             if (notifyOnError) {
-                notifyReviewValidationError();
+                notifyUser(
+                    'No se pudo guardar la reseña',
+                    [message],
+                    'Corregir datos'
+                );
             }
 
             return false;
@@ -380,7 +399,11 @@ async function validateReviewTitleAvailability(form, notifyOnError = false) {
         showFieldError(titleField, message);
 
         if (notifyOnError) {
-            notifyReviewValidationError();
+            notifyUser(
+                'No se pudo guardar la reseña',
+                [message],
+                'Corregir datos'
+            );
         }
 
         return false;
@@ -513,7 +536,7 @@ if (reviewForm && reviewsList) {
         event.preventDefault();
 
         if (!validateReviewForm(reviewForm)) {
-            notifyReviewValidationError();
+            notifyReviewValidationError(reviewForm);
             return;
         }
 
@@ -544,7 +567,12 @@ if (reviewForm && reviewsList) {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
-                notifyReviewValidationError();
+                notifyUser(
+                    'No se pudo guardar la reseña',
+                    data.errors || ['Ha ocurrido un error.'],
+                    'Corregir datos'
+                );
+
                 return;
             }
 
@@ -658,7 +686,11 @@ if (reviewForm && reviewsList) {
             reviewForm.reset();
             clearReviewValidation(reviewForm);
         } catch {
-            notifyReviewValidationError();
+            notifyUser(
+                'No se pudo guardar la reseña',
+                ['Ha ocurrido un error.'],
+                'Corregir datos'
+            );
         } finally {
             await stopSpinnerLoading(submitButton);
         }
@@ -752,7 +784,7 @@ if (reviewsList) {
         event.preventDefault();
 
         if (!validateReviewForm(form)) {
-            notifyReviewValidationError();
+            notifyReviewValidationError(form);
             return;
         }
 
@@ -783,7 +815,12 @@ if (reviewsList) {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
-                notifyReviewValidationError();
+                notifyUser(
+                    'No se pudo guardar la reseña',
+                    data.errors || ['Ha ocurrido un error.'],
+                    'Corregir datos'
+                );
+
                 return;
             }
 
@@ -818,7 +855,11 @@ if (reviewsList) {
             reviewCard.querySelector('.review-content').hidden = false;
             reviewCard.querySelector('.review-actions').hidden = false;
         } catch {
-            notifyReviewValidationError();
+            notifyUser(
+                'No se pudo guardar la reseña',
+                ['Ha ocurrido un error.'],
+                'Corregir datos'
+            );
         } finally {
             await stopSpinnerLoading(submitButton);
         }
