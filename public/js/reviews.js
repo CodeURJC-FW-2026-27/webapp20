@@ -1,8 +1,10 @@
 
 /**
  * Handles AJAX product deletion and review CRUD operations.
- * Includes Bootstrap client-side validation and AJAX review title availability checks.
+ * Includes Bootstrap client-side validation, AJAX review title
+ * availability checks and visible loading spinners.
  */
+
 const reviewForm = document.getElementById('newReviewForm');
 const reviewsList = document.getElementById('reviewsList');
 const deleteProductForm = document.getElementById('deleteProductForm');
@@ -26,6 +28,103 @@ function notifyUser(title, messages) {
     }
 
     window.alert(list.join('\n') || title);
+}
+
+// ---------- Bootstrap spinner management ----------
+
+function prepareSpinnerButton(button) {
+    if (!button) return null;
+
+    let spinner = button.querySelector('.spinner-border');
+
+    if (!spinner) {
+        spinner = document.createElement('span');
+        spinner.className = 'spinner-border spinner-border-sm me-2';
+        spinner.setAttribute('role', 'status');
+        spinner.setAttribute('aria-hidden', 'true');
+        spinner.hidden = true;
+
+        button.prepend(spinner);
+    }
+
+    let label = button.querySelector('.button-label');
+
+    if (!label) {
+        label = document.createElement('span');
+        label.className = 'button-label';
+
+        const text = Array.from(button.childNodes)
+            .filter((node) =>
+                node.nodeType === Node.TEXT_NODE
+            )
+            .map((node) => node.textContent)
+            .join('')
+            .trim();
+
+        Array.from(button.childNodes).forEach((node) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                node.remove();
+            }
+        });
+
+        label.textContent = text;
+        button.appendChild(label);
+    }
+
+    return { spinner, label };
+}
+
+function setSpinnerLoading(button, loading, loadingText = '') {
+    if (!button) return;
+
+    const elements = prepareSpinnerButton(button);
+
+    if (!elements) return;
+
+    const { spinner, label } = elements;
+
+    if (loading) {
+        if (button.dataset.originalText === undefined) {
+            button.dataset.originalText = label.textContent;
+        }
+
+        button.dataset.loadingStart = Date.now();
+
+        spinner.hidden = false;
+        button.disabled = true;
+        label.textContent = loadingText;
+    }
+}
+
+async function stopSpinnerLoading(button) {
+    if (!button) return;
+
+    const elements = prepareSpinnerButton(button);
+
+    if (!elements) return;
+
+    const { spinner, label } = elements;
+
+    const start = Number(
+        button.dataset.loadingStart || Date.now()
+    );
+
+    const elapsed = Date.now() - start;
+    const remaining = Math.max(0, 500 - elapsed);
+
+    if (remaining > 0) {
+        await new Promise((resolve) => {
+            setTimeout(resolve, remaining);
+        });
+    }
+
+    spinner.hidden = true;
+    button.disabled = false;
+
+    label.textContent =
+        button.dataset.originalText || label.textContent;
+
+    delete button.dataset.loadingStart;
 }
 
 // ---------- Review form validation ----------
@@ -412,12 +511,7 @@ if (reviewForm && reviewsList) {
 
         const formData = new FormData(reviewForm);
 
-        uiFeedback?.setButtonLoading(
-            submitButton,
-            true,
-            'Guardando…',
-            reviewForm
-        );
+        setSpinnerLoading(submitButton, true, 'Guardando…');
 
         try {
             const response = await fetch(reviewForm.action, {
@@ -466,6 +560,8 @@ if (reviewForm && reviewsList) {
                             action="/products/${review.productId}/reviews/${review._id}/delete"
                             method="POST">
                             <button type="submit" class="btn btn-site-danger">
+                                <span class="spinner-border spinner-border-sm me-2"
+                                    role="status" aria-hidden="true" hidden></span>
                                 Borrar
                             </button>
                         </form>
@@ -528,6 +624,8 @@ if (reviewForm && reviewsList) {
                             </button>
 
                             <button type="submit" class="btn btn-site-primary">
+                                <span class="spinner-border spinner-border-sm me-2"
+                                    role="status" aria-hidden="true" hidden></span>
                                 Guardar cambios
                             </button>
                         </div>
@@ -552,12 +650,7 @@ if (reviewForm && reviewsList) {
                 ['No se ha podido crear la reseña. Inténtalo de nuevo.']
             );
         } finally {
-            uiFeedback?.setButtonLoading(
-                submitButton,
-                false,
-                '',
-                reviewForm
-            );
+            await stopSpinnerLoading(submitButton);
         }
     });
 }
@@ -663,12 +756,7 @@ if (reviewsList) {
 
         const formData = new FormData(form);
 
-        uiFeedback?.setButtonLoading(
-            submitButton,
-            true,
-            'Guardando…',
-            form
-        );
+        setSpinnerLoading(submitButton, true, 'Guardando…');
 
         try {
             const response = await fetch(form.action, {
@@ -716,6 +804,9 @@ if (reviewsList) {
 
             clearReviewValidation(form);
 
+            // Keep the edit form visible until the spinner finishes.
+            await stopSpinnerLoading(submitButton);
+
             form.hidden = true;
             reviewCard.querySelector('.review-content').hidden = false;
             reviewCard.querySelector('.review-actions').hidden = false;
@@ -725,12 +816,7 @@ if (reviewsList) {
                 ['No se ha podido actualizar la reseña. Inténtalo de nuevo.']
             );
         } finally {
-            uiFeedback?.setButtonLoading(
-                submitButton,
-                false,
-                '',
-                form
-            );
+            await stopSpinnerLoading(submitButton);
         }
     });
 }
@@ -752,12 +838,7 @@ if (reviewsList) {
 
         if (!reviewCard || !deleteButton) return;
 
-        uiFeedback?.setButtonLoading(
-            deleteButton,
-            true,
-            'Borrando…',
-            form
-        );
+        setSpinnerLoading(deleteButton, true, 'Borrando…');
 
         try {
             const response = await fetch(form.action, {
@@ -780,6 +861,9 @@ if (reviewsList) {
                 return;
             }
 
+            // Keep the review card visible until the spinner finishes.
+            await stopSpinnerLoading(deleteButton);
+
             reviewCard.remove();
 
             if (!reviewsList.querySelector('.review-card')) {
@@ -798,12 +882,7 @@ if (reviewsList) {
                 ['No se ha podido eliminar la reseña. Inténtalo de nuevo.']
             );
         } finally {
-            uiFeedback?.setButtonLoading(
-                deleteButton,
-                false,
-                '',
-                form
-            );
+            await stopSpinnerLoading(deleteButton);
         }
     });
 }
