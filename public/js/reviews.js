@@ -30,6 +30,14 @@ function notifyUser(title, messages) {
     window.alert(list.join('\n') || title);
 }
 
+// Show a generic Bootstrap error message for invalid review forms.
+function notifyReviewValidationError() {
+    notifyUser(
+        'Error',
+        ['Ha ocurrido un error.']
+    );
+}
+
 // ---------- Bootstrap spinner management ----------
 
 function prepareSpinnerButton(button) {
@@ -281,10 +289,14 @@ async function validateReviewTitleAvailability(form, notifyOnError = false) {
     const productId = getProductIdFromForm(form);
 
     if (!productId) {
-        showFieldError(
-            titleField,
-            'No se ha podido identificar el producto.'
-        );
+        const message = 'No se ha podido identificar el producto.';
+
+        showFieldError(titleField, message);
+
+        if (notifyOnError) {
+            notifyReviewValidationError();
+        }
+
         return false;
     }
 
@@ -329,7 +341,7 @@ async function validateReviewTitleAvailability(form, notifyOnError = false) {
             showFieldError(titleField, message);
 
             if (notifyOnError) {
-                notifyUser('No se pudo comprobar el título', [message]);
+                notifyReviewValidationError();
             }
 
             return false;
@@ -340,6 +352,10 @@ async function validateReviewTitleAvailability(form, notifyOnError = false) {
                 titleField,
                 'Ya existe una reseña con ese título.'
             );
+
+            if (notifyOnError) {
+                notifyReviewValidationError();
+            }
 
             return false;
         }
@@ -364,7 +380,7 @@ async function validateReviewTitleAvailability(form, notifyOnError = false) {
         showFieldError(titleField, message);
 
         if (notifyOnError) {
-            notifyUser('Error de conexión', [message]);
+            notifyReviewValidationError();
         }
 
         return false;
@@ -496,7 +512,10 @@ if (reviewForm && reviewsList) {
     reviewForm.addEventListener('submit', async function (event) {
         event.preventDefault();
 
-        if (!validateReviewForm(reviewForm)) return;
+        if (!validateReviewForm(reviewForm)) {
+            notifyReviewValidationError();
+            return;
+        }
 
         const titleAvailable =
             await validateReviewTitleAvailability(reviewForm, true);
@@ -525,13 +544,7 @@ if (reviewForm && reviewsList) {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
-                notifyUser(
-                    'No se pudo crear la reseña',
-                    data.errors || [
-                        'No se ha podido crear la reseña.'
-                    ]
-                );
-
+                notifyReviewValidationError();
                 return;
             }
 
@@ -645,10 +658,7 @@ if (reviewForm && reviewsList) {
             reviewForm.reset();
             clearReviewValidation(reviewForm);
         } catch {
-            notifyUser(
-                'No se pudo crear la reseña',
-                ['No se ha podido crear la reseña. Inténtalo de nuevo.']
-            );
+            notifyReviewValidationError();
         } finally {
             await stopSpinnerLoading(submitButton);
         }
@@ -741,7 +751,10 @@ if (reviewsList) {
 
         event.preventDefault();
 
-        if (!validateReviewForm(form)) return;
+        if (!validateReviewForm(form)) {
+            notifyReviewValidationError();
+            return;
+        }
 
         const titleAvailable =
             await validateReviewTitleAvailability(form, true);
@@ -770,13 +783,7 @@ if (reviewsList) {
             const data = await response.json().catch(() => ({}));
 
             if (!response.ok) {
-                notifyUser(
-                    'No se pudo actualizar la reseña',
-                    data.errors || [
-                        'No se ha podido actualizar la reseña.'
-                    ]
-                );
-
+                notifyReviewValidationError();
                 return;
             }
 
@@ -811,10 +818,7 @@ if (reviewsList) {
             reviewCard.querySelector('.review-content').hidden = false;
             reviewCard.querySelector('.review-actions').hidden = false;
         } catch {
-            notifyUser(
-                'No se pudo actualizar la reseña',
-                ['No se ha podido actualizar la reseña. Inténtalo de nuevo.']
-            );
+            notifyReviewValidationError();
         } finally {
             await stopSpinnerLoading(submitButton);
         }
