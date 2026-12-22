@@ -383,7 +383,7 @@ On every start, the application copies the sample product images from `data/` to
 ## Práctica 3
 
 ### Video
-
+https://youtu.be/4U8GIX6__LQ
 
 ### Running Instructions
 
