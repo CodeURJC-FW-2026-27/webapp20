@@ -24,27 +24,8 @@ function asyncRoute(handler) {
 
 // ---------- Rendering helpers ----------
 
-function renderConfirmation(res, { title, message, backUrl, backText }) {
-    res.render('confirmation', {
-        pageTitle: title,
-        title,
-        message,
-        backUrl,
-        backText
-    });
-}
-
-function renderError(res, status, { message, backUrl, backText }) {
-    res.status(status).render('error', {
-        pageTitle: 'Error',
-        message,
-        backUrl,
-        backText
-    });
-}
-
-function renderNotFound(res, message = 'Producto no encontrado.') {
-    renderError(res, 404, { message });
+function sendNotFound(res, message = 'Producto no encontrado.') {
+    return res.status(404).send(message);
 }
 
 function renderProductForm(res, product = {}) {
@@ -330,15 +311,9 @@ async function saveProduct(req, res, existing) {
             });
         }
 
-        return renderError(res, 400, {
-            message: errors.map((error) => error.message).join(' '),
-            backUrl: existing
-                ? `/products/${id}/edit`
-                : '/products/new',
-            backText: existing
-                ? 'Volver a editar el producto'
-                : 'Volver a añadir producto'
-        });
+        return res.status(400).send(
+            errors.map((error) => error.message).join(' ')
+        );
     }
 
     product.price = Number(product.price);
@@ -370,7 +345,7 @@ async function saveProduct(req, res, existing) {
             return res.json(success);
         }
 
-        return renderConfirmation(res, success);
+        return res.redirect(success.redirectUrl);
     }
 
     const result = await products.addProduct({
@@ -392,7 +367,7 @@ async function saveProduct(req, res, existing) {
         return res.json(success);
     }
 
-    return renderConfirmation(res, success);
+    return res.redirect(success.redirectUrl);
 }
 
 
@@ -508,7 +483,7 @@ router.get(
         const product = await findProduct(req.params.id);
 
         if (!product) {
-            return renderNotFound(res);
+            return sendNotFound(res);
         }
 
         const productId = product._id.toString();
@@ -536,7 +511,7 @@ router.get(
         const product = await findProduct(req.params.id);
 
         if (!product) {
-            return renderNotFound(res);
+            return sendNotFound(res);
         }
 
         renderProductForm(res, product);
@@ -565,7 +540,7 @@ router.post(
                 });
             }
 
-            return renderNotFound(res);
+            return sendNotFound(res);
         }
 
         await saveProduct(req, res, existing);
@@ -591,7 +566,7 @@ router.post(
                 });
             }
 
-            return renderNotFound(res);
+            return sendNotFound(res);
         }
 
         await removeUpload(product.image);
@@ -604,12 +579,7 @@ router.post(
             });
         }
 
-        renderConfirmation(res, {
-            title: 'Producto eliminado',
-            message: 'El producto y sus reseñas se han eliminado correctamente.',
-            backUrl: '/',
-            backText: 'Volver a la página principal'
-        });
+        return res.redirect('/');
     })
 );
 
@@ -688,7 +658,7 @@ router.post(
                 });
             }
 
-            return renderNotFound(res);
+            return sendNotFound(res);
         }
 
         const id = product._id.toString();
@@ -700,11 +670,7 @@ router.post(
                 return res.status(400).json({ errors });
             }
 
-            return renderError(res, 400, {
-                message: errors.join(' '),
-                backUrl: `/products/${id}`,
-                backText: 'Volver al producto'
-            });
+            return res.status(400).send(errors.join(' '));
         }
 
         const newReview = {
@@ -733,12 +699,7 @@ router.post(
             });
         }
 
-        return renderConfirmation(res, {
-            title: 'Reseña creada',
-            message: 'La reseña se ha creado correctamente.',
-            backUrl: `/products/${id}`,
-            backText: 'Ver producto'
-        });
+        return res.redirect(`/products/${id}`);
     })
 );
 
@@ -762,7 +723,7 @@ router.post(
                 });
             }
 
-            return renderNotFound(res, 'Reseña no encontrada.');
+            return sendNotFound(res, 'Reseña no encontrada.');
         }
 
         const review = readReviewForm(req.body);
@@ -773,11 +734,7 @@ router.post(
                 return res.status(400).json({ errors });
             }
 
-            return renderError(res, 400, {
-                message: errors.join(' '),
-                backUrl: `/products/${id}/reviews/${reviewId}/edit`,
-                backText: 'Volver a editar la reseña'
-            });
+            return res.status(400).send(errors.join(' '));
         }
 
         const result = await products.updateReview(id, reviewId, review);
@@ -789,7 +746,7 @@ router.post(
                 });
             }
 
-            return renderNotFound(res, 'Reseña no encontrada.');
+            return sendNotFound(res, 'Reseña no encontrada.');
         }
 
         if (res.locals.jsonResponse) {
@@ -803,12 +760,7 @@ router.post(
             });
         }
 
-        return renderConfirmation(res, {
-            title: 'Reseña actualizada',
-            message: 'La reseña se ha actualizado correctamente.',
-            backUrl: `/products/${id}`,
-            backText: 'Ver producto'
-        });
+        return res.redirect(`/products/${id}`);
     })
 );
 
@@ -832,7 +784,7 @@ router.post(
                 });
             }
 
-            return renderNotFound(res, 'Reseña no encontrada.');
+            return sendNotFound(res, 'Reseña no encontrada.');
         }
 
         const result = await products.deleteReview(id, reviewId);
@@ -844,7 +796,7 @@ router.post(
                 });
             }
 
-            return renderNotFound(res, 'Reseña no encontrada.');
+            return sendNotFound(res, 'Reseña no encontrada.');
         }
 
         if (res.locals.jsonResponse) {
@@ -854,12 +806,7 @@ router.post(
             });
         }
 
-        return renderConfirmation(res, {
-            title: 'Reseña eliminada',
-            message: 'La reseña se ha eliminado correctamente.',
-            backUrl: `/products/${id}`,
-            backText: 'Volver al producto'
-        });
+        return res.redirect(`/products/${id}`);
     })
 );
 
@@ -877,8 +824,8 @@ router.use((error, req, res, next) => {
         });
     }
 
-    return renderError(res, 500, {
-        message: 'Ha ocurrido un error inesperado. Inténtalo de nuevo.'
-    });
+    return res
+        .status(500)
+        .send('Ha ocurrido un error inesperado. Inténtalo de nuevo.');
 });
 

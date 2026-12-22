@@ -30,6 +30,7 @@ if (productForm) {
     const originalImageAlt = imagePreview?.alt || 'Imagen del producto';
     const draftKey = 'new-product-form-draft';
     const successRedirectDelay = 4000;
+    const minimumSpinnerDuration = 650;
 
     let submitted = false;
     let submitting = false;
@@ -552,6 +553,7 @@ if (productForm) {
 
         try {
             let response;
+            const requestStartedAt = Date.now();
             try {
                 response = await fetch(productForm.action, {
                     method: productForm.method,
@@ -560,6 +562,14 @@ if (productForm) {
                 });
             } catch {
                 throw new Error('No se pudo conectar con el servidor.');
+            } finally {
+                const remainingSpinnerTime =
+                    minimumSpinnerDuration - (Date.now() - requestStartedAt);
+                if (remainingSpinnerTime > 0) {
+                    await new Promise((resolve) =>
+                        window.setTimeout(resolve, remainingSpinnerTime)
+                    );
+                }
             }
 
             let result;
